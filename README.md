@@ -3,6 +3,20 @@
 Companion repository for the preprint *Robust Confounder Selection Under Imperfect Primary-Set
 Elicitation: Sharp Thresholds and Adaptive Query Complexity* (Samuil Petkov).
 
+<!-- mathematical-illustration -->
+## How often can a causal expert be wrong before repetition stops helping?
+
+Suppose you want to measure the effect of $X$ on $Y$ and can observe only those two variables. If the sole arrow is $X \to Y$, you can adjust for nothing. Add a hidden common cause $U$ and **no adjustment using the observed variables works**. How reliably can you tell those answers apart if an expert sometimes gives the wrong one?
+
+The paper revises Guo and Zhao’s rules for asking which variables block unwanted paths. Fix the number of observed variables and assume $Y$ is not an ancestor of $X$. If the chance of a wrong reply is at most $\varepsilon < 1/2$ after any sequence of earlier replies, a finite number of queries can drive the failure probability arbitrarily low. At 50%, even beating a coin flip can be impossible. The paper gives upper and lower bounds on the number of queries.
+
+![Two causal graphs need different answers. Majority errors for one, five and twenty-one replies meet at a 50% reply error rate.](docs/intuition/motion.gif)
+
+The curves give exact majority error probabilities for independent binary flips in the two-variable example, a special case of the paper’s history-dependent noise model.
+
+[Reproduce the animation](docs/intuition/make_motion.py)
+<!-- /mathematical-illustration -->
+
 ## Contents
 
 | File | What it is |
