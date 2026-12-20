@@ -1,5 +1,7 @@
 # Lean 4 formalization and scripts for robust confounder selection under imperfect primary-set elicitation
 
+[Hexagon 2612.01047v1](https://hexagonmath.org/2612.01047v1) · [Single-column PDF](reading-edition/main.pdf) · [LaTeX source](reading-edition/main.tex)
+
 Companion repository for the preprint *Robust Confounder Selection Under Imperfect Primary-Set
 Elicitation: Sharp Thresholds and Adaptive Query Complexity* (Samuil Petkov).
 

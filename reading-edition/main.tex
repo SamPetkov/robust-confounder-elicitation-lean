@@ -1,0 +1,1000 @@
+\documentclass[10pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{xurl}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
+
+\hypersetup{
+  pdftitle={Robust Confounder Selection Under Imperfect Primary-Set Elicitation: Sharp Thresholds and Adaptive Query Complexity},
+  pdfauthor={Samuil Petkov}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Ind}{\mathbf{1}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calE}{\mathcal{E}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calQ}{\mathcal{Q}}
+\newcommand{\calT}{\mathcal{T}}
+\newcommand{\an}{\operatorname{an}}
+\newcommand{\de}{\operatorname{de}}
+\newcommand{\pa}{\operatorname{pa}}
+\newcommand{\cn}{\operatorname{cn}}
+\newcommand{\forb}{\operatorname{forb}}
+\newcommand{\Adj}{\operatorname{Adj}}
+\newcommand{\Obs}{\operatorname{Obs}}
+\newcommand{\Out}{\operatorname{Out}}
+\newcommand{\Pair}{\operatorname{Pair}}
+\newcommand{\Reach}{\operatorname{Reach}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\kl}{\operatorname{kl}}
+\newcommand{\dKL}{d_{\mathrm{KL}}}
+\newcommand{\inl}{\operatorname{inl}}
+\newcommand{\inr}{\operatorname{inr}}
+\newcommand{\Correct}{\operatorname{Correct}}
+\newcommand{\LiteralCorrect}{\operatorname{LiteralCorrect}}
+\newcommand{\evalProb}{\operatorname{evalProb}}
+\newcommand{\evalProbAt}{\operatorname{evalProbAt}}
+\newcommand{\evalRand}{\operatorname{evalRand}}
+\newcommand{\evalDet}{\operatorname{evalDet}}
+\newcommand{\expHits}{\operatorname{expHits}}
+\newcommand{\expHitsRand}{\operatorname{expHitsRand}}
+\newcommand{\majVote}{\operatorname{majVote}}
+\newcommand{\WithinDist}{\operatorname{WithinDist}}
+\newcommand{\AdjustVLT}{Z}
+\newcommand{\symdiff}{\triangle}
+\newcommand{\code}[1]{\textup{\texttt{#1}}}
+\newcommand{\companionrepo}{{\hypersetup{urlcolor=ProofLink}\url{https://github.com/SamPetkov/robust-confounder-elicitation-lean}}}
+\newcommand{\hashcode}[1]{\textup{\nolinkurl{#1}}}
+\newcommand{\botnone}{\bot_{\mathrm{none}}}
+
+\title[Robust Confounder Selection Under Imperfect Elicitation]{Robust Confounder Selection Under Imperfect\\ Primary-Set Elicitation: Sharp Thresholds\\ and Adaptive Query Complexity}
+
+\author{Samuil Petkov}
+\address{Department of Physics, \'Ecole normale sup\'erieure, Universit\'e PSL, Paris, France}
+\email{samuil.petkov@phys.ens.psl.eu}
+\date{30 November 2026}
+
+\subjclass[2020]{Primary 62D20, 94A17; Secondary 05C20, 68Q17, 68V20}
+\keywords{Confounder selection, covariate adjustment, causal directed acyclic graphs, noisy oracle query complexity, adaptive hypothesis testing, Lean 4 formalization}
+
+\usepackage{xcolor}
+\definecolor{CrossRef}{HTML}{174CA0}
+\definecolor{CitationGreen}{HTML}{006955}
+\definecolor{ExternalLink}{HTML}{802F3E}
+\definecolor{ProofLink}{HTML}{693A90}
+\hypersetup{colorlinks=true,linkcolor=CrossRef,citecolor=CitationGreen,urlcolor=ExternalLink,filecolor=ProofLink,pdfborder={0 0 0}}
+\providecommand{\proofhref}[2]{\href{#1}{\textcolor{ProofLink}{#2}}}
+\begin{document}
+
+\begin{abstract}
+We study the SolveAll open problem \emph{Robust Confounder Selection Under Imperfect Primary-Set Elicitation} in a formalized version made precise below, motivated by the noiseless iterative graph-expansion framework of Guo and Zhao (\emph{Ann.\ Statist.}~54(1):516--541, 2026). Given a causal directed acyclic graph $\tilde G$ on finite observed variables $V$ ($|V| = n \ge 2$, containing distinct treatment $X$ and outcome $Y$) and arbitrary finite latent variables $U$, an interactive (possibly randomized) procedure $\Pi$ issues at most $B$ adaptive primary-set queries to an imperfect oracle obeying either: (i)~an adaptive mis-elicitation probability bound $\Pr(\widehat P_t \neq P_t^\star \mid H_{t-1}) \le \varepsilon$; (ii-det)~a deterministic bounded set-error constraint $d(\widehat P_t, P_t^\star) \le \delta$ almost surely under symmetric-difference distance $d(A,B) := |A \symdiff B|$; or (ii-prob)~a high-probability bounded set-error constraint $\Pr(d(\widehat P_t, P_t^\star) > \delta \mid H_{t-1}) \le \varepsilon$.
+
+First, we audit the verbatim specification and the originating paper, adopting four formalization clarifications and establishing three small counterexamples to literal readings of Guo and Zhao~(2026): (a)~the literal correctness biconditional is trivialized at $n = 2$ by the $0$-query constant output $\emptyset$, requiring the intended soundness-and-completeness event; (b)~without the minimal causal-direction hypothesis $Y \notin \an_{\tilde G}(X)$ (strictly weaker than $X \leadsto Y$), even noiseless unbounded-budget selection fails at $n = 3$; (c)~over unbounded $|V|$, no fixed finite budget $B$ achieves any failure probability $\eta < 1$ even noiselessly; and (d)~literal Definition~7 (forbidding $\de(A)\cup\de(B)$) and Equation~(5) (dropping $\{X,Y\}$ from conditioning) of Guo and Zhao~(2026) fail soundness on a $4$-observed-node mediator DAG $G_{\mathrm{med}}$ and fail completeness on a $4$-observed-node DAG $G_{\mathrm{desc4}}$ and a $3$-observed-node DAG $G_{\mathrm{drop}}$.
+
+Under the repaired $(X,Y)$-admissible minimal primary-set oracle (forbidding only $\de(X)\cup\de(Y)$ and retaining $\{X,Y\}$ in conditioning), unified across both single-set (Interpretation~A) and family-valued (Interpretation~B) deterministic oracles for all $n \ge 2$ and $Y \notin \an_{\tilde G}(X)$, we characterize finite-budget achievability across all noise models throughout the high-probability regime $\eta \in [0, 1/2)$ (with explicit lower and $0$-query upper boundaries for $\eta \ge 1/2$):
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Model~(i) sharp thresholds:} For $\eta \in (0, 1/2)$, uniform $(1-\eta)$ soundness-and-completeness is achievable with finite budget $B$ if and only if $\varepsilon < 1/2$; for $\eta = 0$ ($\varepsilon < 1$), if and only if $\varepsilon = 0$. For $\varepsilon \ge 1/2$, every protocol incurs $\eta \ge 1/2$ ($n \ge 2$) and $\eta \ge 1 - 2^{-\lfloor(n-2)/2\rfloor}$ ($n \ge 4$) via a Parallel M-Bias family.
+  \item \emph{Matching adaptive query-complexity sandwich:} A BFS-free monotone lattice closure algorithm solves the noiseless problem in at most $\binom{n}{2}$ queries. Compiling it via adaptive supermartingale majority voting yields a constructive deterministic protocol with budget $B_{\mathrm{up}}(n,\varepsilon,\eta) = \binom{n}{2}(2k^\star + 1) = O\bigl(n^2 (1 + \log(n/\eta)/\ln\frac{1}{4\varepsilon(1-\varepsilon)})\bigr)$ for $\varepsilon \in (0,1/2)$ and $B = \binom{n}{2}$ at $\varepsilon = 0$. Conversely, a zero-leakage Bipartite-Star Bridge embedding of $M(n) = \max(1,\lfloor(n-2)^2/4\rfloor)$ disjoint bridges with direct structural-induction adaptive TV and KL tree bounds proves $B \ge M(n)\frac{1-2\eta}{1-2\varepsilon}$ (all $\varepsilon \in [0,1/2)$) and $B \ge M(n)\frac{(1-2\eta)\ln((1-\eta)/\eta)}{(1-2\varepsilon)\ln((1-\varepsilon)/\varepsilon)}$ ($\varepsilon,\eta \in (0,1/2)$), matching the upper bound in $\varepsilon$ up to universal constants, in $\eta$ as $\eta \to 0$ (the ratio is unbounded as $\eta \to 1/2$), and in $n$ up to at most $O(\log n)$; closing the $O(\log n)$ factor remains open.
+  \item \emph{Models~(ii-det) and~(ii-prob) sharp thresholds and the $n=2$ split:} Whenever $n \ge 3$ or under Interpretation~B, achievability for $\eta \in [0,1/2)$ requires $\delta < 1$, collapsing Model~(ii-det) to noiseless Model~(i) and Model~(ii-prob) identically to Model~(i); for $\delta \ge 1$, an explicit chain family forces $\eta \ge 1 - (2^{n-2}+1)^{-1}$ under Interpretation~B (matching $0$-query uniform guessing exactly) and $\eta \ge 1 - (\sum_{r=0}^{\min(\lfloor\delta\rfloor,n-2)}\binom{n-2}{r})^{-1} \ge 1/2$ under Interpretation~A. In contrast, at $n = 2$ under Interpretation~A with $d(\mathrm{some}\,C, \botnone) = +\infty$, Model~(ii-det) is solvable in $B = 1$ query with $\eta = 0$ for all $\delta \ge 0$, and Model~(ii-prob) reduces to Model~(i) for all $\delta \ge 0$.
+\end{enumerate}
+The unified theorem (with valid adjustment sets defined by the graphical generalized adjustment criterion) and its supporting lemmas, including the graph-level facts underlying the counterexamples, are formally verified in Lean~4.27.0 with Mathlib (\code{Proof.lean}, 9,795 lines, \code{SolveAll.RobustConfounderSelectionElicitation}); the author's kernel check reports dependence only on the three standard axioms \code{[propext, Classical.choice, Quot.sound]}, and the Lean source is publicly available (Section~\ref{subsec:lean-audit}). Not formalized are the equivalence of the graphical criterion with the distributional adjustment formula, the consequences of the counterexamples for Algorithm~1 of Guo and Zhao, the literal-criterion extensions noted in Section~\ref{sec:thresholds}, and the remarks on sharpness and on non-deterministic oracles.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction, Problem Specification, and Main Results}\label{sec:intro}
+
+We study how to choose a valid adjustment set for estimating the total causal effect of a treatment $X$ on an outcome $Y$ when some confounders are unobserved~\cite{ShpitserVanderWeeleRobins2010,PerkovicEtAl2015,vanderZanderLiskiewiczTextor2019,GuoLundborgZhao2022}. Because specifying a complete causal directed acyclic graph (DAG) over all observed and latent variables is rarely feasible in practice, Guo and Zhao~\cite{GuoZhao2026} introduced an interactive \emph{iterative graph expansion} framework in which an algorithm starts from $\{X, Y\}$ and repeatedly queries a domain expert (\code{FindPrimary}) for primary adjustment sets blocking confounding arcs between pairs of currently active variables. Under a \emph{noiseless} oracle, they established soundness and completeness of iterative graph expansion.
+
+In realistic human-in-the-loop or LLM-assisted elicitation~\cite{VosslerEtAl2026}, however, expert responses are fallible. The SolveAll open problem \emph{Robust Confounder Selection Under Imperfect Primary-Set Elicitation}~\cite{SolveAllConfounder} asks for a complete mathematical characterization of when interactive confounder selection with at most $B$ queries to an imperfect primary-set oracle can achieve uniform $(1-\eta)$ soundness-and-completeness across all causal graphs and adaptive noise processes, together with explicit quantitative bounds relating $(\varepsilon,\delta,\eta,B)$; we additionally track the dependence on the graph size $|V|$.
+
+\subsection{Upstream Problem Statement and Adopted Specification Clarifications}\label{subsec:upstream}
+Following~\cite{SolveAllConfounder}, fix two distinct observed variables $X$ (treatment) and $Y$ (outcome). Let $\tilde G$ be a causal DAG on $V \sqcup U$, where $V$ is a finite set of observed variables containing $X, Y$ and $U$ is a finite set of latent (unobserved) variables. In the informal specification, a subset $S \subseteq V \setminus \{X,Y\}$ is a valid covariate-adjustment set for the total effect of $X$ on $Y$ if the adjustment formula $P(y \mid \mathrm{do}(x)) = \sum_s P(y \mid x, s)P(s)$ (or integral form for continuous $S$) holds for every positive distribution $P$ that is Markov and faithful to $\tilde G$; let $\calA(X, Y; \tilde G)$ denote the family of all valid adjustment sets. An interactive (possibly randomized) procedure $\Pi$ issues at most $B$ queries, receiving noisy responses $\widehat P_t$ to target oracle answers $P_t^\star$ under one of three adaptive noise constraints conditioned on the full interaction history $H_{t-1}$:
+\begin{enumerate}[label=\textbf{Model (\roman*):},leftmargin=*,align=left]
+  \item[\textbf{Model~(i):}] \emph{Mis-elicitation probability bound:} $\Pr(\widehat P_t \neq P_t^\star \mid H_{t-1}) \le \varepsilon$ for all $t$.
+  \item[\textbf{Model~(ii-det):}] \emph{Deterministic bounded set-error:} $d(\widehat P_t, P_t^\star) \le \delta$ almost surely for all $t$, where $d(A, B) := |A \symdiff B|$.
+  \item[\textbf{Model~(ii-prob):}] \emph{High-probability bounded set-error:} $\Pr(d(\widehat P_t, P_t^\star) > \delta \mid H_{t-1}) \le \varepsilon$ for all $t$.
+\end{enumerate}
+The procedure outputs either a subset $S \subseteq V \setminus \{X,Y\}$ or a failure symbol $\bot$.
+
+A direct audit of the verbatim SolveAll statement~\cite{SolveAllConfounder} and the originating paper~\cite{GuoZhao2026} led us to adopt four specification clarifications and uncovered three exact counterexamples to literal formulations in~\cite{GuoZhao2026}; their graph-level content is proved formally in Section~\ref{sec:refutations}, while the resulting behaviour of Algorithm~1 of~\cite{GuoZhao2026} is argued in prose and not formalized:
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \emph{Literal biconditional typo (Proposition~\ref{prop:e1}):} The verbatim target writes
+  \begin{equation}\label{eq:literal-bicond}
+    \Pr\Bigl(\bigl[\Pi \text{ outputs some } S \in \calA(X,Y;\tilde G)\bigr] \iff \bigl[\calA(X,Y;\tilde G) \neq \varnothing\bigr]\Bigr) \ge 1 - \eta.
+  \end{equation}
+  Whenever $\calA(X,Y;\tilde G) = \varnothing$, both sides of the biconditional are automatically false for \emph{every} output of $\Pi$ (even an invalid set $S \neq \bot$), making~\eqref{eq:literal-bicond} evaluate to true with probability~$1$. At $n = 2$, the $0$-query constant procedure $\Pi_\emptyset \equiv \emptyset$ satisfies~\eqref{eq:literal-bicond} with probability~$1$ on every DAG and every noise model, while failing on unadjustable graphs. We formalize the mathematically intended soundness-and-completeness event
+  \begin{equation}\label{eq:intended-correct}
+    \Correct(\tilde G, \mathrm{out}) :\iff
+    \bigl(\calA(X,Y;\tilde G) \neq \varnothing \land \mathrm{out} \in \mathrm{some}(\calA(X,Y;\tilde G))\bigr)
+    \lor \bigl(\calA(X,Y;\tilde G) = \varnothing \land \mathrm{out} = \bot\bigr),
+  \end{equation}
+  while explicitly noting which impossibility bounds also survive under~\eqref{eq:literal-bicond}. In particular, Theorems~\ref{thm:b1b} and~\ref{thm:b3} use graphs with $\calA = \varnothing$, on which~\eqref{eq:literal-bicond} holds for every output, so they are not claimed for the literal criterion~\eqref{eq:literal-bicond}.
+
+  \item \emph{Minimal causal-direction hypothesis $Y \notin \an_{\tilde G}(X)$ (Proposition~\ref{prop:e2}):} Without assuming $Y \notin \an_{\tilde G}(X)$ (written $Y \not\leadsto X$), the observed chains $X \to Z \to Y$ ($\calA = \{\emptyset\}$) and $Y \to Z \to X$ ($\calA = \{\{Z\}\}$) have identical primary-set oracles on every query, forcing $\eta \ge 1/2$ even at $\varepsilon = \delta = 0$ and arbitrary $B$. Notably, $Y \not\leadsto X$ is strictly weaker than Guo and Zhao's assumption $X \leadsto Y$~\cite[Theorem~1]{GuoZhao2026}: our positive theory holds whether or not $X$ is an ancestor of $Y$.
+
+  \item \emph{Fixed observed cardinality $n = |V| \ge 2$ (Proposition~\ref{prop:e3}):} Over graphs of unbounded $|V|$, no fixed finite budget $B$ achieves any $\eta < 1$ even noiselessly ($\varepsilon = \delta = 0$) with $X \to Y$. Hence $n = |V| \ge 2$ must be an explicit parameter. (Our positive algorithm never enumerates unknown vertices in $V \setminus (S \cup \{X,Y\})$; it uses $n$ only as an upper bound to size repetition counts.)
+
+  \item \emph{Repaired $(X,Y)$-admissible primary-set oracle and unified oracle modes (Propositions~\ref{prop:e4a}--\ref{prop:e4c}):} Literal Definition~7 of~\cite{GuoZhao2026} (numbering and verbatim text verified against the 31-page preprint \code{arXiv:2309.06053v3}) defines primary adjustment sets for a queried pair $(A, B)$ by forbidding $\de(A) \cup \de(B)$ rather than $\de(X) \cup \de(Y)$. This violates soundness on the $4$-observed-node mediator DAG $G_{\mathrm{med}}$ (Proposition~\ref{prop:e4b}) and violates completeness on the minimal $4$-observed-node DAG $G_{\mathrm{desc4}}$ (Proposition~\ref{prop:e4a}, which also refutes forbidding $\de(X,Y) \cup \de(A,B)$). Moreover, dropping $\{X,Y\}$ from the conditioning set as in~\cite[Equation~(5) and Algorithm~1, line~14]{GuoZhao2026} breaks completeness on the $3$-observed-node DAG $G_{\mathrm{drop}}$ (Proposition~\ref{prop:e4c}). The exact repair forbids \emph{only} $\de_{\tilde G}(X) \cup \de_{\tilde G}(Y)$ and retains $\{X,Y\} \setminus \{A,B\}$ in the conditioning set. Finally, because~\cite{SolveAllConfounder} writes ``a target set $P_t^\star$'' whereas~\cite{GuoZhao2026} lets \code{FindPrimary} return a family of primary sets (containing all minimal ones in their completeness theorem), we unify \emph{both} interpretations:
+  \begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+    \item \emph{Interpretation~A (\code{singleSet}):} Answer alphabet $\Sigma_n^A := \mathrm{Option}(2^V) = \{\mathrm{some}\,C : C \subseteq V\} \cup \{\botnone\}$; a valid deterministic oracle $O_{\tilde G} : \calQ_n \to \Sigma_n^A$ maps $q \mapsto \botnone$ if $\calL^\star_{\tilde G}(q) = \emptyset$, and $q \mapsto \mathrm{some}\,C$ for some fixed $C \in \calL^\star_{\tilde G}(q)$ otherwise. Distance is $d_A(\mathrm{some}\,C_1, \mathrm{some}\,C_2) = |C_1 \symdiff C_2|$, $d_A(\botnone, \botnone) = 0$, and $d_A(\mathrm{some}\,C, \botnone) = +\infty$.
+    \item \emph{Interpretation~B (\code{familySet}):} Answer alphabet $\Sigma_n^B := 2^{2^V}$; the unique valid oracle is $O_{\tilde G}(q) = \calL^\star_{\tilde G}(q)$ with family symmetric-difference distance $d_B(\calL_1, \calL_2) = |\calL_1 \symdiff \calL_2|$. This family-level metric is our modelling choice (the source defines $d$ only on sets); under it the answers $\emptyset$ (``unblockable'') and $\{\emptyset\}$ (``already blocked'') are at distance~$1$, which drives Theorem~\ref{thm:a}(1).
+  \end{itemize}
+\end{enumerate}
+
+\begin{remark}[Graphical Generalized Adjustment Criterion interface]\label{rem:gac-boundary}
+Following~\cite{ShpitserVanderWeeleRobins2010,PerkovicEtAl2015,vanderZanderLiskiewiczTextor2019} and~\cite[Section~2]{GuoZhao2026}, we formalize $\calA(X, Y; \tilde G)$ via the complete graphical Generalized Adjustment Criterion (Definition~\ref{def:gac}), which is equivalent on finite causal DAGs to the distributional adjustment formula over all positive Markov-and-faithful distributions. Proving the measure-theoretic faithfulness construction establishing that distributional-to-graphical equivalence is a separate theorem of~\cite{ShpitserVanderWeeleRobins2010,PerkovicEtAl2015,vanderZanderLiskiewiczTextor2019} and sits outside our graph-theoretic and information-theoretic formalization boundary.
+\end{remark}
+
+\subsection{Related Work and Prior-Art Positioning}\label{subsec:prior-art}
+The primary source for interactive confounder selection is Guo and Zhao~\cite{GuoZhao2026} (see also the survey~\cite{GuoLundborgZhao2022} and the ADMG model treatment~\cite{Zhao2025}), which establishes soundness and completeness under a noiseless \code{FindPrimary} oracle without noisy-query modeling or query-complexity bounds. Complete graphical criteria for covariate adjustment are due to Shpitser, VanderWeele, and Robins~\cite{ShpitserVanderWeeleRobins2010}, Perkovi\'c, Textor, Kalisch, and Maathuis~\cite{PerkovicEtAl2015}, and van der Zander, Li\'skiewicz, and Textor~\cite{vanderZanderLiskiewiczTextor2019}. Recent citing preprints of~\cite{GuoZhao2026} address orthogonal directions: Vossler et al.~\cite{VosslerEtAl2026} apply LLM-prompted clinical workflow DAG extraction for $g$-computation without noisy primary-set query-complexity theory, and V\"a\"an\"anen, Cui, Cinelli, and Tikka~\cite{VaananenEtAl2026} develop deterministic graphical criteria for iterative identification by observing intercepting variables. On the noisy-query side, Feige, Raghavan, Peleg, and Upfal~\cite{FeigeEtAl1994} provide the classical baseline for computing with repeatable noisy binary oracles; our noisy decision-tree compiler extends majority-vote amplification to adaptive history-dependent noise kernels over finite primary-set alphabets, while our Bipartite-Star Bridge embedding supplies the causal-graphical adaptive $\Omega(n^2)$ lower bound; refined bounds for computing OR, MAX, SEARCH, and SORT from noisy queries~\cite{ZhuEtAl2023} may bear on the residual $O(\log n)$ factor. Selection of valid adjustment sets under Bayesian uncertainty about the causal graph, without an interactive oracle, is studied in~\cite{HuvanderPas2025}. A prior-art audit as of 5~December~2026 across~\cite{GuoZhao2026}, its OpenAlex citation graph, arXiv, Zenodo, GitHub, HexagonMath, Palomar Registry, Paratelligent, and Left to Solve found no published paper, preprint, or formalization resolving this problem.
+
+\subsection{Summary of Main Results}\label{subsec:summary}
+Let $D(n) := \binom{n}{2}$, $M(n) := \max\bigl(1, \lfloor (n-2)^2/4 \rfloor\bigr)$, $\dKL(p) := (1-2p)\ln\frac{1-p}{p}$ for $p \in (0,1)$, and
+\begin{equation}\label{eq:ball-card}
+  K(n, \delta) := \sum_{r=0}^{\min(\lfloor\delta\rfloor,\, n-2)} \binom{n-2}{r}.
+\end{equation}
+For $\varepsilon \in [0, 1/2)$ and $\eta \ge 0$ (with $\varepsilon = 0$ or $\eta > 0$), define the constructive query budget
+\begin{equation}\label{eq:upper-budget}
+  k^\star(n,\varepsilon,\eta) :=
+  \begin{cases}
+    0 & \text{if } \varepsilon = 0,\\
+    \max\!\left(0,\ \left\lceil \dfrac{\ln(D(n)\varepsilon/\eta)}{\ln\frac{1}{4\varepsilon(1-\varepsilon)}} \right\rceil\right) & \text{if } \varepsilon > 0,
+  \end{cases}
+  \qquad
+  B_{\mathrm{up}}(n,\varepsilon,\eta) := D(n)\bigl(2k^\star(n,\varepsilon,\eta) + 1\bigr).
+\end{equation}
+Table~\ref{tab:regime-summary} summarizes the phase diagram proved in this paper, and Theorem~\ref{thm:main} states our unified characterization matching the master Lean~4 declaration \code{SolveAll.\allowbreak RobustConfounder\allowbreak SelectionElicitation}.
+
+\begin{table}[ht!]
+\centering
+\caption{Characterization of uniform $(1-\eta)$ robust confounder selection for fixed $n = |V| \ge 2$ under $Y \notin \an_{\tilde G}(X)$ and the repaired $(X,Y)$-admissible primary-set oracle, where $M(n) = \max(1, \lfloor(n-2)^2/4\rfloor)$ and $K(n,\delta)$ is defined in~\eqref{eq:ball-card}.}\label{tab:regime-summary}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}p{2.0cm}p{2.9cm}p{1.65cm}p{5.55cm}p{1.75cm}@{}}
+\toprule
+Noise model & Parameter regime & Finite $B$? & Quantitative necessary / sufficient bound & Reference \\
+\midrule
+Any model & $\eta \ge 1 - \frac{1}{2^{n-2}+1}$ & Yes ($B=0$) & Uniform $0$-query guessing over $\Out_n$ succeeds & Prop.~\ref{prop:b0} \\
+\addlinespace
+Model~(ii-det) & $0 \le \delta < 1$ & Yes ($\forall\eta$) & Collapses to $\varepsilon=0$: $B \le \binom{n}{2}$ suff.; $B \ge (1-2\eta)M(n)$ nec. & Lem.~\ref{lem:m2-collapse}, Thms.~\ref{thm:b2}--\ref{thm:b3} \\
+\addlinespace
+Model~(ii-det) & $\delta \ge 1$, Interp.~B ($n \ge 2$) & No ($\eta < \frac{1}{2}$) & $\eta \ge 1 - \frac{1}{2^{n-2}+1}$ (intended criterion; equals Prop.~\ref{prop:b0}) $\forall B \in \N$ & Thm.~\ref{thm:a}(1) \\
+\addlinespace
+Model~(ii-det) & $\delta \ge 1$, Interp.~A ($n \ge 3$) & No ($\eta < \frac{1}{2}$) & $\eta \ge 1 - K(n,\delta)^{-1} \ge 1 - \frac{1}{n-1} \ge \frac{1}{2}$ $\forall B \in \N$ & Thm.~\ref{thm:a}(2) \\
+\addlinespace
+Model~(ii-det) & $\delta \ge 1$, Interp.~A ($n = 2$) & Yes ($B=1$) & Solvable in $B=1$ with $\eta = 0$ for all $\delta \ge 0$ & Thm.~\ref{thm:a}(3) \\
+\addlinespace
+Model~(ii-prob) & $0 \le \delta < 1$, or $(n=2,\text{A})$ & Same as (i) & Identical to Model~(i) with parameter $\varepsilon$ at every $B$ & Lem.~\ref{lem:m2-collapse}, Thm.~\ref{thm:a}(4) \\
+\addlinespace
+Model~(ii-prob) & $\delta \ge 1$, ($n\ge 3$ or B) & No ($\eta < \frac{1}{2}$) & Inherits all Model~(ii-det) lower bounds $\forall\varepsilon \ge 0, B \in \N$ & Thm.~\ref{thm:a} \\
+\addlinespace
+Model~(i) & $\varepsilon \ge 1/2$ & No ($\eta < \frac{1}{2}$) & $\eta \ge \frac{1}{2}$ ($n \ge 2$); $\eta \ge 1 - 2^{-\lfloor(n-2)/2\rfloor}$ ($n \ge 4$) $\forall B \in \N$ & Thm.~\ref{thm:b1} \\
+\addlinespace
+Model~(i) & $0 < \varepsilon < 1$, $\eta = 0$ & No ($\forall B$) & Impossible for every finite $B \in \N$ and every $n \ge 2$ & Thm.~\ref{thm:b1b} \\
+\addlinespace
+Model~(i) & $\varepsilon = 0$, $\eta \in [0, 1/2)$ & Yes & $(1-2\eta)M(n) \le B^\star \le \binom{n}{2}$ & Thms.~\ref{thm:b2}--\ref{thm:b3} \\
+\addlinespace
+Model~(i) & $0 < \varepsilon < \frac{1}{2}$, $0 < \eta < \frac{1}{2}$ & Yes & $B_{\mathrm{up}}(n,\varepsilon,\eta)$ suff.; $B \ge M(n)\max\bigl(\frac{1-2\eta}{1-2\varepsilon}, \frac{\dKL(\eta)}{\dKL(\varepsilon)}\bigr)$ nec. & Thms.~\ref{thm:b2}--\ref{thm:b3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Unified Characterization]\label{thm:main}
+Let $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$ denote either single-set (\code{singleSet}) or family-valued (\code{familySet}) repaired $(X,Y)$-admissible primary-set elicitation on finite observed vertex set $V = \mathrm{Fin}\,n$ ($n \ge 2$) with distinct $X, Y \in V$, over all finite causal DAGs $G$ on $V \sqcup \mathrm{Fin}\,m$ ($m \in \N$) satisfying $Y \notin \an_G(X)$, evaluated under the intended soundness-and-completeness criterion~\eqref{eq:intended-correct}.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \emph{Model~(i) threshold ($\eta \in (0,1/2)$):} For all $\varepsilon \ge 0$ and $\eta \in (0, 1/2)$, there exists $B \in \N$ achieving Model~(i) uniformly at error $\le \eta$ if and only if $\varepsilon < 1/2$.
+  \item \emph{Model~(i) exact correctness ($\eta = 0$):} For all $\varepsilon \in [0, 1)$, there exists $B \in \N$ achieving Model~(i) uniformly at $\eta = 0$ if and only if $\varepsilon = 0$.
+  \item \emph{Model~(i) quantitative sandwich:} For all $\varepsilon \in [0, 1/2)$ and $\eta \in [0, 1/2)$:
+  \begin{enumerate}[label=\textup{(\alph*)}]
+    \item If $\varepsilon = 0$ or $\eta > 0$, then Model~(i) is achievable with budget $B_{\mathrm{up}}(n,\varepsilon,\eta)$ from~\eqref{eq:upper-budget}.
+    \item Every budget $B \in \N$ achieving Model~(i) at $(\varepsilon,\eta)$ satisfies
+    \[
+      M(n)(1 - 2\eta) \le (1 - 2\varepsilon)\,B,
+      \qquad\text{and if }\varepsilon > 0,\ \eta > 0:\quad
+      M(n)\,\dKL(\eta) \le \dKL(\varepsilon)\,B.
+    \]
+  \end{enumerate}
+  \item \emph{Model~(i) high-noise barrier ($\varepsilon \ge 1/2$):} Whenever $\varepsilon \ge 1/2$ and Model~(i) is achievable at $(\varepsilon,\eta,B)$, we have $\eta \ge 1/2$; if $n \ge 4$, then $\eta \ge 1 - 2^{-\lfloor(n-2)/2\rfloor}$.
+  \item \emph{Model~(ii-det) threshold and collapse:} Whenever $n \ge 3$ or $\mathrm{mode} = \mathrm{B}$, for all $\delta \ge 0$ and $\eta \in [0,1/2)$, finite-$B$ achievability under Model~(ii-det) holds if and only if $\delta < 1$; and for $\delta < 1$, Model~(ii-det) at budget $B$ is equivalent to Model~(i) at $(\varepsilon = 0, \eta, B)$.
+  \item \emph{Model~(ii-prob) threshold and collapse:} Whenever $n \ge 3$ or $\mathrm{mode} = \mathrm{B}$, for all $\delta \ge 0$, $\varepsilon \ge 0$, and $\eta \in [0,1/2)$: if $\eta > 0$, finite-$B$ achievability holds iff $\delta < 1 \land \varepsilon < 1/2$; if $\eta = 0$ and $\varepsilon < 1$, finite-$B$ achievability holds iff $\delta < 1 \land \varepsilon = 0$; and for $\delta < 1$, Model~(ii-prob) at budget $B$ is equivalent to Model~(i) at $(\varepsilon,\eta,B)$.
+  \item \emph{Quantitative $\delta \ge 1$ barriers and sharp $n = 2$ split:} For all $\delta \ge 1$ and $B \in \N$:
+  \begin{enumerate}[label=\textup{(\alph*)}]
+    \item under Mode~B ($n \ge 2$), Model~(ii-det) achievability implies $\eta \ge 1 - (2^{n-2}+1)^{-1}$;
+    \item under Mode~A ($n \ge 3$), Model~(ii-det) achievability implies $\eta \ge 1 - K(n,\delta)^{-1}$;
+    \item at $n = 2$ under Mode~A (with $d_A(\mathrm{some}\,C, \botnone) = +\infty$), for every $\delta \ge 0$, Model~(ii-det) is achievable with $\eta = 0$ and $B = 1$, and Model~(ii-prob) at $(\delta,\varepsilon,\eta,B)$ is equivalent to Model~(i) at $(\varepsilon,\eta,B)$.
+  \end{enumerate}
+  \item \emph{Trivial $0$-query guessing boundary:} For all $\eta \ge 1 - (2^{n-2}+1)^{-1}$ and every $B \in \N$, uniform $(1-\eta)$ correctness holds across every causal DAG and every noise kernel without querying the oracle.
+  \item \emph{Formal refutations:} Propositions~\ref{prop:e1}, \ref{prop:e2}, \ref{prop:e3}, \ref{prop:e4a}, \ref{prop:e4b}, and~\ref{prop:e4c} hold.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Sharpness, $\varepsilon < 1$ guard, and weak-learning regime]\label{rem:sharpness}
+In Theorem~\ref{thm:main}(3), the $\varepsilon$-dependence of $B_{\mathrm{up}}$ and the KL lower bound match up to a universal constant across the entire interval $(0,1/2)$: as $\varepsilon \to 1/2^-$, both $\ln\frac{1}{4\varepsilon(1-\varepsilon)}$ and $\dKL(\varepsilon)$ behave as $\Theta((1-2\varepsilon)^2)$, and as $\varepsilon \to 0^+$, both behave as $\Theta(\ln(1/\varepsilon))$. The $\eta$-dependence matches as $\Theta(\ln(1/\eta))$, and the $n$-dependence matches as $n^2$ up to at most a single $O(\log n)$ union-bound factor (exact $\Theta(n^2)$ at $\varepsilon = 0$, and exact $\Theta(n^2 \ln(1/\eta))$ whenever $\eta \le n^{-c}$ for any fixed $c > 0$). Closing the residual $O(\log n)$ factor for constant $\eta$ via noisy decision-tree backtracking remains open. In Clauses~(2) and~(6), the guard $\varepsilon < 1$ is used solely in the same-support proof for $\eta = 0$; the regime $\varepsilon \ge 1$ is already precluded by Clause~(4) ($\eta \ge 1/2$). Finally, Clauses~(1)--(7) give exact iff characterizations across the entire nontrivial high-probability regime $\eta \in [0, 1/2)$ (and across all $\eta \in [0,1]$ at $n = 2$ and for Mode~B Model~(ii-det)), while for $n \ge 3$ and $\eta \in [1/2, 1 - (2^{n-2}+1)^{-1})$ Clauses~(4), (7), and~(8) provide explicit lower and $0$-query upper boundaries.
+\end{remark}
+
+\section{Finite Causal DAG Infrastructure and Graphical Closure}\label{sec:graphical}
+
+\subsection{Causal DAGs, Generalized Adjustment, and Confounding Arcs}\label{subsec:dag-defs}
+Fix $n \ge 2$ and $m \in \N$. Set observed vertices $V := \mathrm{Fin}\,n$, latent vertices $U := \mathrm{Fin}\,m$, and total vertex set $W := V \sqcup U$, writing $\inl(v)$ for $v \in V$ and $\inr(u)$ for $u \in U$. Fix distinct $X, Y \in V$.
+
+\begin{definition}[Causal DAG, reachability, and proper back-door graph]\label{def:gac}
+A \emph{causal DAG} $G = (\mathrm{edge}, \mathrm{topo})$ on $W$ consists of a binary relation $\mathrm{edge}$ on $W$ and a ranking $\mathrm{topo} : W \to \N$ satisfying $\mathrm{edge}(u, v) \implies \mathrm{topo}(u) < \mathrm{topo}(v)$ for all $u, v \in W$. (On a finite vertex set, existence of a strict topological ranking is equivalent to acyclicity.) For any acyclic relation $R$ on $W$, write $u \leadsto_R v$ for the reflexive-transitive closure of $R$, and for $A \subseteq W$ set
+\[
+  \an_R(A) := \{u \in W \mid \exists a \in A,\ u \leadsto_R a\}, \qquad
+  \de_R(A) := \{v \in W \mid \exists a \in A,\ a \leadsto_R v\}.
+\]
+Write $\leadsto_G, \an_G, \de_G$ for $R = G.\mathrm{edge}$. Define causal nodes, the forbidden set, and the proper back-door relation by
+\begin{align*}
+  \cn_G(X, Y) &:= \{v \in W \mid v \neq \inl X \land \inl X \leadsto_G v \land v \leadsto_G \inl Y\}, \\
+  \forb_G(X, Y) &:= \de_G(\cn_G(X, Y)), \\
+  R_{\mathrm{pbd}}(u, v) &:\iff G.\mathrm{edge}(u, v) \land \neg\bigl(u = \inl X \land v \in \cn_G(X, Y)\bigr).
+\end{align*}
+Let $\Adj_R(u, v) :\iff R(u, v) \lor R(v, u)$. A \emph{walk} in $R$ from $a$ to $b$ is a sequence $w = [u_0, u_1, \dots, u_k]$ ($k \ge 1$) with $u_0 = a$, $u_k = b$, and $\Adj_R(u_i, u_{i+1})$ for all $i < k$; it is a \emph{simple path} if $u_0, \dots, u_k$ are pairwise distinct. An internal index $i \in \{1, \dots, k-1\}$ is a \emph{collider} on $w$ (in $R$) iff $R(u_{i-1}, u_i) \land R(u_{i+1}, u_i)$, and a \emph{non-collider} otherwise. For $C \subseteq W$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $w$ is \emph{ancestrally $C$-open} iff every internal collider satisfies $u_i \in \an_R(C)$ and every internal non-collider satisfies $u_i \notin C$;
+  \item $w$ is \emph{directly $C$-open} iff every internal collider satisfies $u_i \in C$ and every internal non-collider satisfies $u_i \notin C$;
+  \item $a \perp_R b \mid C$ ($d$-separation) holds iff no simple path from $a$ to $b$ in $R$ is ancestrally $C$-open.
+\end{itemize}
+Under the Generalized Adjustment Criterion (GAC)~\cite{ShpitserVanderWeeleRobins2010,PerkovicEtAl2015,vanderZanderLiskiewiczTextor2019}, a subset $S \subseteq V$ belongs to $\calA(X, Y; G)$ iff $X, Y \notin S$, $(\inl '' S) \cap \forb_G(X, Y) = \emptyset$, and $\inl X \perp_{R_{\mathrm{pbd}}} \inl Y \mid (\inl '' S)$.
+\end{definition}
+
+\begin{definition}[Canonical adjustment set, confounding arcs, district graph, and repaired primary sets]\label{def:primary}
+Define the canonical observed ancestor set (the non-descendant adjustment set of~\cite{vanderZanderLiskiewiczTextor2019}) and the $(X,Y)$-descendant exclusion set by
+\begin{align*}
+  \AdjustVLT_G &:= \{v \in V \mid \inl v \in \an_G(\{\inl X, \inl Y\}) \land \inl v \notin \de_G(\{\inl X, \inl Y\})\}, \\
+  F_{XY}(G) &:= \{v \in V \mid \inl v \in \de_G(\{\inl X, \inl Y\})\}.
+\end{align*}
+For distinct $A, B \in V$ and $T \subseteq V \setminus \{A, B\}$, write $\Obs(T, A, B) := \inl '' (T \cup \{A, B\}) \subseteq W$. A \emph{confounding arc} $A \leftrightarrow_G B \mid T$ holds iff there exist a vertex $c \in W \setminus \Obs(T, A, B)$ and directed paths $c = a_0 \to \dots \to a_p = \inl A$ ($p \ge 1$) and $c = b_0 \to \dots \to b_q = \inl B$ ($q \ge 1$) in $G$ whose vertices $a_0, \dots, a_{p-1}, b_0, \dots, b_{q-1}$ all lie outside $\Obs(T, A, B)$.
+
+For $S \subseteq V$, set $\bar S := S \cup \{X, Y\}$. The \emph{district graph} $\calD_G(S)$ is the undirected graph on $\bar S$ with edge relation
+\[
+  \mathrm{DistrictEdge}_G(S, u, v) :\iff u \in \bar S \land v \in \bar S \land u \neq v \land \bigl(u \leftrightarrow_G v \mid \bar S \setminus \{u, v\}\bigr).
+\]
+Let $\Pair_n := \{(a, b) \in V \times V \mid a < b\}$ ($|\Pair_n| = \binom{n}{2}$) and $\calQ_n := \{(p, T) \in \Pair_n \times 2^V \mid p.1 \notin T \land p.2 \notin T\}$. For $q = ((A, B), T) \in \calQ_n$, a set $C \subseteq V$ is an \emph{$(X,Y)$-admissible primary blocking set} for $q$ iff
+\[
+  C \cap \bigl(T \cup \{A, B\} \cup F_{XY}(G)\bigr) = \emptyset
+  \qquad\text{and}\qquad
+  \neg(A \leftrightarrow_G B \mid T \cup C).
+\]
+The family of inclusion-minimal $(X,Y)$-admissible primary blocking sets is
+\[
+  \calL^\star_G(q) := \bigl\{C \subseteq V \;\big|\; C \text{ is $(X,Y)$-admissible blocking for } q \text{ and no } C' \subsetneq C \text{ is}\bigr\}.
+\]
+\end{definition}
+
+\begin{lemma}[Basic acyclicity, proper back-door, and confounding-arc properties]\label{lem:basic-dag}
+Let $G$ be a causal DAG on $W$ and $X \neq Y \in V$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item Any relation $R$ with $R(u,v) \implies \mathrm{topo}(u) < \mathrm{topo}(v)$ (in particular $G.\mathrm{edge}$ and $R_{\mathrm{pbd}}$) is irreflexive and asymmetric, satisfies $u \leadsto_R v \implies \mathrm{topo}(u) \le \mathrm{topo}(v)$ (strict when $u \neq v$), and is antisymmetric on reachability ($u \leadsto_R v \land v \leadsto_R u \implies u = v$).
+  \item $\forb_G(X,Y) \subseteq \de_G(\{\inl X\}) \setminus \{\inl X\}$, $\neg(\inl X \leadsto_{R_{\mathrm{pbd}}} \inl Y)$, and whenever $C \subseteq W$ satisfies $C \cap \forb_G(X,Y) = \emptyset$, we have $\an_{R_{\mathrm{pbd}}}(C) = \an_G(C)$.
+  \item If $Y \not\leadsto X$, then $\AdjustVLT_G = \{v \in V \setminus \{X,Y\} \mid \inl v \in \an_G(\{\inl X, \inl Y\}) \land \inl v \notin \forb_G(X,Y)\}$.
+  \item For $A \neq B \in V$ and $T \subseteq V \setminus \{A,B\}$: \textup{(i)} $(A \leftrightarrow_G B \mid T) \iff (B \leftrightarrow_G A \mid T)$; \textup{(ii)} $(A \leftrightarrow_G B \mid T)$ holds iff there is a walk $w = [u_0, \dots, u_k]$ ($k \ge 2$) in $G$ from $\inl A$ to $\inl B$ starting with $u_1 \to u_0$, ending with $u_{k-1} \to u_k$, with no internal collider in $G$, and with all internal vertices outside $\Obs(T,A,B)$; and \textup{(iii)} if $T_1 \subseteq T_2 \subseteq V \setminus \{A,B\}$ and $\neg(A \leftrightarrow_G B \mid T_1)$, then $\neg(A \leftrightarrow_G B \mid T_2)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Immediate from strict monotonicity of $\mathrm{topo}$ along edges and induction on $\leadsto_R$.
+
+(2)~If $v \in \forb_G(X,Y)$, then $\inl X \leadsto_G w \leadsto_G v$ for some $w \in \cn_G(X,Y)$ ($w \neq \inl X$), so $\mathrm{topo}(\inl X) < \mathrm{topo}(w) \le \mathrm{topo}(v)$, giving $v \in \de_G(\{\inl X\}) \setminus \{\inl X\}$. If $\inl X = x_0 \to x_1 \to \dots \to x_r = \inl Y$ were a directed path in $R_{\mathrm{pbd}}$, then $r \ge 1$ ($X \neq Y$) and $x_1 \neq \inl X$ by~(1), so $x_1 \in \cn_G(X,Y)$, contradicting $R_{\mathrm{pbd}}(\inl X, x_1)$. For $\an_{R_{\mathrm{pbd}}}(C) = \an_G(C)$: ($\subseteq$) is immediate since $R_{\mathrm{pbd}} \subseteq G.\mathrm{edge}$; conversely, if a directed path in $G$ to $c \in C$ used a deleted edge $(\inl X, w)$ with $w \in \cn_G(X,Y)$, then $w \leadsto_G c$, giving $c \in \forb_G(X,Y)$, contradicting $C \cap \forb_G(X,Y) = \emptyset$.
+
+(3)~The inclusion ($\subseteq$) follows from~(2). For ($\supseteq$), take $v \in V \setminus \{X,Y\}$ with $\inl v \in \an_G(\{\inl X, \inl Y\})$ and $\inl v \notin \forb_G(X,Y)$, and suppose $\inl v \in \de_G(\{\inl X, \inl Y\})$. Checking all four ancestor/descendant pairings: $\inl v \leadsto_G \inl X \leadsto_G \inl v$ or $\inl v \leadsto_G \inl Y \leadsto_G \inl v$ forces $v \in \{X,Y\}$ by~(1); $\inl Y \leadsto_G \inl v \leadsto_G \inl X$ contradicts $Y \not\leadsto X$; and $\inl X \leadsto_G \inl v \leadsto_G \inl Y$ places $\inl v \in \cn_G(X,Y) \subseteq \forb_G(X,Y)$, contradiction.
+
+(4)~Symmetry~(i) swaps the two directed paths, and monotonicity~(iii) is immediate since $\Obs(T_1, A, B) \subseteq \Obs(T_2, A, B)$. For~(ii), ($\Rightarrow$) concatenates the reverse of $c \leadsto \inl A$ with $c \leadsto \inl B$; for ($\Leftarrow$), given such a walk $[u_0, \dots, u_k]$, set $m := \min\{i \in \{1,\dots,k-1\} \mid G.\mathrm{edge}(u_i, u_{i+1})\}$ (nonempty since $i = k-1$ qualifies). For all $j < m$, $\neg G.\mathrm{edge}(u_j, u_{j+1})$ forces $G.\mathrm{edge}(u_{j+1}, u_j)$, giving $u_m \to \dots \to u_0 = \inl A$ ($m \ge 1$). Inductively for $j \ge m$, $G.\mathrm{edge}(u_j, u_{j+1})$ precludes $G.\mathrm{edge}(u_{j+2}, u_{j+1})$ (else $j+1$ is an internal collider), forcing $G.\mathrm{edge}(u_{j+1}, u_{j+2})$ and hence $u_m \to \dots \to u_k = \inl B$ ($k - m \ge 1$). Thus $c := u_m$ witnesses $A \leftrightarrow_G B \mid T$.
+\end{proof}
+
+\subsection{Walk-Path $d$-Separation, District Criterion, and Canonical Completeness}\label{subsec:district}
+
+\begin{lemma}[Walk-path $d$-separation equivalence; \code{walk\_path\_dsep\_equiv}]\label{lem:walk-path}
+Let $R$ be an acyclic relation on $W$, $a \neq b \in W$, and $C \subseteq W$ with $a, b \notin C$. The following are equivalent:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item There exists a simple path from $a$ to $b$ in $R$ that is ancestrally $C$-open.
+  \item There exists a walk from $a$ to $b$ in $R$ that is ancestrally $C$-open.
+  \item There exists a walk from $a$ to $b$ in $R$ that is directly $C$-open and whose internal vertices avoid $\{a, b\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)$\Rightarrow$(2) and (3)$\Rightarrow$(2) are immediate since $C \subseteq \an_R(C)$.
+
+(2)$\Rightarrow$(1): Choose an ancestrally $C$-open walk $w = [u_0, \dots, u_k]$ from $a$ to $b$ of minimum length $k$. Suppose $u_i = u_j =: v$ for some $0 \le i < j \le k$. Since $u_0 = a \neq b = u_k$, $(i, j) \neq (0, k)$, so $w' := [u_0, \dots, u_i, u_{j+1}, \dots, u_k]$ is a strictly shorter walk from $a$ to $b$. Every internal vertex of $w'$ other than $v$ retains its incident edges from $w$. If $i = 0$ or $j = k$, $v$ is an endpoint of $w'$, contradicting minimality. Suppose $0 < i < j < k$, so $v$ has neighbors $u_{i-1}, u_{j+1}$ in $w'$.
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item If $v$ is a collider in $w'$ ($R(u_{i-1}, v)$ and $R(u_{j+1}, v)$), note $j \ge i + 2$ by irreflexivity of $R$. If $R(u_{i+1}, u_i)$ or $R(u_{j-1}, u_j)$, then $i$ or $j$ is already a collider in $w$, so $v \in \an_R(C)$. Otherwise $R(u_i, u_{i+1})$ and $R(u_j, u_{j-1})$; setting $r := \min\{t \in \{i+1,\dots,j-1\} \mid R(u_{t+1}, u_t)\}$, we have $v = u_i \to u_{i+1} \to \dots \to u_r$ and $r$ is a collider in $w$, so $v \leadsto_R u_r \in \an_R(C)$.
+  \item If $v$ is a non-collider in $w'$, then $R(v, u_{i-1})$ or $R(v, u_{j+1})$; by asymmetry, $i$ or $j$ is a non-collider in $w$, forcing $v \notin C$.
+\end{itemize}
+Thus $w'$ is ancestrally $C$-open, contradicting minimality of $k$. Hence $w$ is simple.
+
+(1)$\Rightarrow$(3): Given an ancestrally $C$-open walk $w$, replace each internal collider $u_i \notin C$ using a minimum-length directed path $u_i = d_0 \to d_1 \to \dots \to d_r \in C$ ($r \ge 1$; minimality gives $d_0, \dots, d_{r-1} \notin C$) by the detour $[d_0, \dots, d_{r-1}, d_r, d_{r-1}, \dots, d_0]$, converting $u_i$ into non-colliders and placing the sole new collider at $d_r \in C$. Inducting over all colliders outside $C$ yields a directly $C$-open walk. Finally, taking a minimum-length directly $C$-open walk $\tilde w = [v_0, \dots, v_\ell]$ from $a$ to $b$ ensures no internal vertex equals $a$ (else take the suffix) or $b$ (else take the prefix).
+\end{proof}
+
+\begin{lemma}[Symmetric District Criterion under $Y \not\leadsto X$; \code{district\_criterion}]\label{lem:district}
+Assume $Y \not\leadsto X$ in $G$, and let $S \subseteq V$ satisfy $S \cap F_{XY}(G) = \emptyset$. Then
+\[
+  S \in \calA(X, Y; G) \iff \neg\Reach_{\calD_G(S)}(X, Y).
+\]
+\end{lemma}
+
+\begin{proof}
+Since $S \cap F_{XY}(G) = \emptyset$ and $\{X, Y\} \cup \forb_G(X,Y) \subseteq \de_G(\{\inl X, \inl Y\})$, we automatically have $X, Y \notin S$ and $(\inl '' S) \cap \forb_G(X,Y) = \emptyset$. Set $C := \inl '' S$ and $\bar C := \inl '' \bar S$. By Lemma~\ref{lem:walk-path}, $S \notin \calA(X,Y;G)$ iff there exists a directly $C$-open walk in $R_{\mathrm{pbd}}$ from $\inl X$ to $\inl Y$ whose internal vertices avoid $\{\inl X, \inl Y\}$.
+
+($\Rightarrow$, contrapositive): Let $X = v_0, v_1, \dots, v_r = Y$ ($r \ge 1$) be a simple path in $\calD_G(S)$ (minimum length). By Lemma~\ref{lem:basic-dag}(4), each edge $\{v_t, v_{t+1}\}$ yields a collider-free walk $\pi_t$ in $G$ from $\inl v_t$ to $\inl v_{t+1}$ starting with $\leftarrow$, ending with $\to$, and avoiding $\bar C$ internally. Because $\inl X$ is never internal on $\pi_t$ and every edge incident to $\inl X$ points into $\inl X$, every edge of $\pi_t$ lies in $R_{\mathrm{pbd}}$. Concatenating $\pi_0, \dots, \pi_{r-1}$ yields a directly $C$-open walk from $\inl X$ to $\inl Y$ in $R_{\mathrm{pbd}}$ (all internal vertices of $\pi_t$ are non-colliders outside $\bar C \supseteq C$, and every junction $\inl v_t$ for $1 \le t \le r-1$ is a collider in $C$), so $S \notin \calA(X,Y;G)$.
+
+($\Leftarrow$, contrapositive): Let $W = [u_0, \dots, u_k]$ be a directly $C$-open walk from $\inl X$ to $\inl Y$ in $R_{\mathrm{pbd}}$ with no internal vertex in $\{\inl X, \inl Y\}$. Let $0 = i_0 < i_1 < \dots < i_r = k$ ($r \ge 1$) enumerate all indices with $u_i \in \bar C$, writing $u_{i_t} = \inl v_t$ ($v_0 = X$, $v_r = Y$, $v_1, \dots, v_{r-1} \in S$). Each segment $W_t := [u_{i_t}, \dots, u_{i_{t+1}}]$ avoids $\bar C \supseteq C$ internally, hence is collider-free in $R_{\mathrm{pbd}}$ and $G$. Every interior junction $u_{i_t} \in C$ ($1 \le t \le r-1$) must be a collider on $W$, so $W_{t-1}$ ends with $\to$ and $W_t$ starts with $\leftarrow$. At $u_0 = \inl X$, if $R_{\mathrm{pbd}}(u_0, u_1)$, then since $W_0$ is collider-free we get a directed path $\inl X = u_0 \to \dots \to u_{i_1}$ in $R_{\mathrm{pbd}}$, impossible both for $r \ge 2$ (as $u_{i_1} \in C$ is disjoint from $\de_G(\{\inl X\})$) and for $r = 1$ (contradicting Lemma~\ref{lem:basic-dag}(2)); hence $W_0$ starts with $\leftarrow$. Symmetrically at $u_k = \inl Y$, $R_{\mathrm{pbd}}(u_k, u_{k-1})$ would force $\inl Y \leadsto_G u_{i_{r-1}}$, contradicting $S \cap F_{XY}(G) = \emptyset$ ($r \ge 2$) or $Y \not\leadsto X$ ($r = 1$); hence $W_{r-1}$ ends with $\to$. Therefore every segment $W_t$ with $v_t \neq v_{t+1}$ has length $\ge 2$ (by asymmetry) and satisfies Lemma~\ref{lem:basic-dag}(4), giving $\mathrm{DistrictEdge}_G(S, v_t, v_{t+1})$. Chaining over $t$ yields $\Reach_{\calD_G(S)}(X, Y)$.
+\end{proof}
+
+\begin{lemma}[Canonical completeness under $Y \not\leadsto X$; \code{adjustVLT\_complete}]\label{lem:adjust-complete}
+Assume $Y \not\leadsto X$ in $G$. Then $\calA(X, Y; G) \neq \varnothing \iff \AdjustVLT_G \in \calA(X, Y; G)$.
+\end{lemma}
+
+\begin{proof}
+The implication ($\Leftarrow$) is immediate. For ($\Rightarrow$), let $S_0 \in \calA(X,Y;G)$ and define $S_1 := \{v \in S_0 \mid \inl v \in \an_G(\{\inl X, \inl Y\})\}$. By Lemma~\ref{lem:basic-dag}(3), $S_1 \subseteq \AdjustVLT_G$.
+
+\emph{Step~1 ($S_1 \in \calA(X,Y;G)$):} Suppose for contradiction there is an ancestrally $(\inl '' S_1)$-open simple path $\pi = [u_0, \dots, u_k]$ from $\inl X$ to $\inl Y$ in $R_{\mathrm{pbd}}$. Every vertex $u_t$ on $\pi$ belongs to $\an_G(\{\inl X, \inl Y\})$: endpoints lie in $\{\inl X, \inl Y\}$; colliders lie in $\an_{R_{\mathrm{pbd}}}(\inl '' S_1) \subseteq \an_G(\{\inl X, \inl Y\})$; and from any non-collider $u_t$, following an outgoing edge forward (or backward) along $\pi$ must hit either an endpoint or a collider, placing $u_t \in \an_G(\{\inl X, \inl Y\})$. Hence every non-collider on $\pi$ avoids $\inl '' S_0$, while every collider lies in $\an_{R_{\mathrm{pbd}}}(\inl '' S_0)$, contradicting $S_0 \in \calA(X,Y;G)$.
+
+\emph{Step~2 ($\AdjustVLT_G \in \calA(X,Y;G)$):} Suppose for contradiction $\AdjustVLT_G \notin \calA(X,Y;G)$. Since $\AdjustVLT_G$ avoids $\{X,Y\}$ and $\forb_G(X,Y)$, Lemma~\ref{lem:walk-path} gives a directly $(\inl '' \AdjustVLT_G)$-open walk $W_0$ from $\inl X$ to $\inl Y$ in $R_{\mathrm{pbd}}$. Call a walk $W$ from $\inl X$ to $\inl Y$ in $R_{\mathrm{pbd}}$ \emph{good} if every non-collider avoids $\inl '' S_1$ and every collider lies in $\an_{R_{\mathrm{pbd}}}(\inl '' S_1) \cup (\inl '' \AdjustVLT_G)$. Note $W_0$ is good (as $S_1 \subseteq \AdjustVLT_G$). Choose a good walk $W = [u_0, \dots, u_k]$ minimizing the number $b(W)$ of internal collider indices $i$ with $u_i \notin \an_{R_{\mathrm{pbd}}}(\inl '' S_1)$. If $b(W) = 0$, then $W$ is ancestrally $(\inl '' S_1)$-open, contradicting Step~1 by Lemma~\ref{lem:walk-path}. Otherwise pick a collider index $i$ with $u_i \in \inl '' \AdjustVLT_G \setminus \an_{R_{\mathrm{pbd}}}(\inl '' S_1)$, and let $P = [d_0, \dots, d_r]$ ($r \ge 1$) be a minimum-length directed path in $G$ from $d_0 = u_i$ to $d_r \in \{\inl X, \inl Y\}$. Minimality ensures $d_0, \dots, d_{r-1} \notin \{\inl X, \inl Y\}$, so every edge of $P$ lies in $R_{\mathrm{pbd}}$; moreover $d_0, \dots, d_{r-1} \notin \inl '' S_1$ (else $u_i \in \an_{R_{\mathrm{pbd}}}(\inl '' S_1)$). If $d_r = \inl Y$, replacing the suffix $[u_i, \dots, u_k]$ by $P$ yields a good walk $W' = [u_0, \dots, u_{i-1}, d_0, \dots, d_r]$ (with $u_{i-1} \to d_0 \to d_1 \to \dots \to d_r$ all non-colliders outside $\inl '' S_1$) having $b(W') \le b(W) - 1$, contradiction. If $d_r = \inl X$, replacing the prefix $[u_0, \dots, u_i]$ by the reverse of $P$ yields $W' = [d_r, \dots, d_0, u_{i+1}, \dots, u_k]$ (with $d_r \leftarrow \dots \leftarrow d_0 \leftarrow u_{i+1}$ all non-colliders outside $\inl '' S_1$) having $b(W') \le b(W) - 1$, contradiction. Thus $\AdjustVLT_G \in \calA(X,Y;G)$.
+\end{proof}
+
+\subsection{BFS-Free $O(n^2)$ Monotone Lattice Closure}\label{subsec:closure}
+
+\begin{lemma}[Closure properties of the repaired $(X,Y)$-primary oracle]\label{lem:repaired-primary}
+Let $q = ((A, B), T) \in \calQ_n$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Ancestral support:} Every $C \in \calL^\star_G(q)$ satisfies $\inl '' C \subseteq \an_G(\{\inl A, \inl B\})$ (\code{repaired\_\allowbreak primary\_\allowbreak anc\_\allowbreak support}).
+  \item \emph{$\AdjustVLT_G$-closure (\code{repaired\_\allowbreak primary\_\allowbreak subset\_\allowbreak Z}):} If $S \subseteq \AdjustVLT_G$ and $A, B \in \bar S$, then every $C \in \calL^\star_G((A,B), \bar S \setminus \{A,B\})$ satisfies $C \subseteq \AdjustVLT_G$.
+  \item \emph{Transfer of unblockability (\code{repaired\_\allowbreak primary\_\allowbreak empty\_\allowbreak imp\_\allowbreak district\_\allowbreak Z}):} Under the hypotheses of~\textup{(2)}, if $\calL^\star_G((A,B), \bar S \setminus \{A,B\}) = \emptyset$, then $\mathrm{DistrictEdge}_G(\AdjustVLT_G, A, B)$ holds.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Set $C' := \{v \in C \mid \inl v \in \an_G(\{\inl A, \inl B\})\} \subseteq C$. Clearly $C'$ satisfies the disjointness constraint. Any confounding-arc witness for $A \leftrightarrow_G B \mid T \cup C'$ uses only vertices in $\an_G(\{\inl A, \inl B\})$, so avoiding $C'$ forces avoiding $C$, contradicting $\neg(A \leftrightarrow_G B \mid T \cup C)$. Hence $C'$ is an $(X,Y)$-admissible blocking set, and minimality gives $C' = C$.
+
+(2)~Since $A, B \in \bar S \subseteq \AdjustVLT_G \cup \{X,Y\}$, both $\inl A$ and $\inl B$ lie in $\an_G(\{\inl X, \inl Y\})$, so~(1) yields $\inl '' C \subseteq \an_G(\{\inl X, \inl Y\})$; admissibility gives $C \cap F_{XY}(G) = \emptyset$, hence $C \subseteq \AdjustVLT_G$.
+
+(3)~Let $C_0 := \AdjustVLT_G \setminus \bar S$. Then $C_0$ is disjoint from $\bar S \cup F_{XY}(G)$ and satisfies $(\bar S \setminus \{A,B\}) \cup C_0 = (\AdjustVLT_G \cup \{X,Y\}) \setminus \{A,B\}$. If $\neg(A \leftrightarrow_G B \mid (\AdjustVLT_G \cup \{X,Y\}) \setminus \{A,B\})$, then $C_0$ would be a finite $(X,Y)$-admissible blocking set and hence contain an inclusion-minimal element of $\calL^\star_G((A,B), \bar S \setminus \{A,B\})$, contradiction.
+\end{proof}
+
+We now present a deterministic noiseless algorithm requiring at most $\binom{n}{2}$ queries and no intermediate path search. Define an extraction map $\mathrm{extract}_{\mathrm{mode}} : \Sigma_n^{\mathrm{mode}} \to \mathrm{Option}(2^V)$ by $\mathrm{extract}_{\mathrm{A}} := \mathrm{id}$ and $\mathrm{extract}_{\mathrm{B}}(\calL) := \botnone$ if $\calL = \emptyset$, else $\mathrm{some}\,C$ for a chosen element $C \in \calL$. For any valid deterministic oracle $O$ for $(G, X, Y)$, we have $\mathrm{extract}_{\mathrm{mode}}(O(q)) = \botnone \iff \calL^\star_G(q) = \emptyset$ and $\mathrm{extract}_{\mathrm{mode}}(O(q)) = \mathrm{some}\,C \implies C \in \calL^\star_G(q)$.
+
+Define the deterministic decision tree $\mathrm{closureTreeAux}(d, S, B_n, B_y)$ by recursion on remaining budget $d \in \N$, where $S \subseteq V \setminus \{X,Y\}$ and $B_n, B_y \subseteq \Pair_n$: let $\bar S := S \cup \{X, Y\}$ and
+\[
+  U(S, B_n, B_y) := \{p = (a,b) \in \Pair_n \mid a \in \bar S \land b \in \bar S \land p \notin B_n \cup B_y\}.
+\]
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item If $d = 0$ or $U(S, B_n, B_y) = \emptyset$: halt and output $\bot$ if $\Reach_{B_y}(X, Y)$, else $\mathrm{some}\,S$ (where $\Reach_{B_y}$ is undirected reachability via edges in $B_y$).
+  \item If $d = d' + 1$ and $U(S, B_n, B_y) \neq \emptyset$: choose $p = (a,b) \in U(S, B_n, B_y)$ and query $q := (p, \bar S \setminus \{a,b\})$. On response $r$: if $\mathrm{extract}_{\mathrm{mode}}(r) = \botnone$, recurse on $(d', S, B_n, B_y \cup \{p\})$; if $\mathrm{extract}_{\mathrm{mode}}(r) = \mathrm{some}\,C$, recurse on $(d', S \cup (C \setminus \{X,Y\}), B_n \cup \{p\}, B_y)$.
+\end{itemize}
+Set $\calT_{\mathrm{cl}} := \mathrm{closureTreeAux}(\binom{n}{2}, \emptyset, \emptyset, \emptyset)$.
+
+\begin{proposition}[Noiseless $O(n^2)$ monotone lattice closure; \code{closureTree\_correct}]\label{prop:closure}
+For every $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, causal DAG $G$ with $Y \not\leadsto X$, and valid deterministic oracle $O$, the tree $\calT_{\mathrm{cl}}$ issues at most $\binom{n}{2}$ queries and satisfies $\Correct(G, \evalDet(O, \calT_{\mathrm{cl}}))$.
+\end{proposition}
+
+\begin{proof}
+We prove by induction on $d \in \N$ that $\Correct(G, \evalDet(O, \mathrm{closureTreeAux}(d, S, B_n, B_y)))$ holds whenever $(S, B_n, B_y)$ obeys the five invariants:
+\begin{align*}
+  \text{(I0)}\quad & |\Pair_n \setminus (B_n \cup B_y)| \le d, &
+  \text{(I1)}\quad & S \subseteq \AdjustVLT_G, \\
+  \text{(I2)}\quad & \forall p \in B_n \cup B_y,\ p.1, p.2 \in \bar S, &
+  \text{(I3)}\quad & \forall p \in B_n,\ \neg(p.1 \leftrightarrow_G p.2 \mid \bar S \setminus \{p.1,p.2\}), \\
+  \text{(I4)}\quad & \forall p \in B_y,\ \mathrm{DistrictEdge}_G(\AdjustVLT_G, p.1, p.2).
+\end{align*}
+At the terminal branch (either $U = \emptyset$, or $d = 0$ which forces $B_n \cup B_y = \Pair_n$ by~(I0) and thus $U = \emptyset$), every pair $p \in \Pair_n$ with both endpoints in $\bar S$ lies in $B_n \cup B_y$. If $\Reach_{B_y}(X,Y)$, then~(I4) gives $\Reach_{\calD_G(\AdjustVLT_G)}(X,Y)$, so $\AdjustVLT_G \notin \calA(X,Y;G)$ by Lemma~\ref{lem:district} and $\calA(X,Y;G) = \varnothing$ by Lemma~\ref{lem:adjust-complete}, validating $\bot$. If $\neg\Reach_{B_y}(X,Y)$, then every edge of $\calD_G(S)$ lies in $B_y$ by~(I3) and symmetry (Lemma~\ref{lem:basic-dag}(4)), giving $\neg\Reach_{\calD_G(S)}(X,Y)$; since $S \subseteq \AdjustVLT_G$ avoids $F_{XY}(G)$, Lemma~\ref{lem:district} gives $S \in \calA(X,Y;G)$, validating $\mathrm{some}\,S$.
+
+At the recursive branch ($d = d' + 1$, $p = (a,b) \in U$), $p \notin B_n \cup B_y$ decreases $|\Pair_n \setminus (B_n \cup B_y)|$ by~$1$, preserving~(I0). If $\mathrm{extract}_{\mathrm{mode}}(O(q)) = \botnone$, then $\calL^\star_G(q) = \emptyset$, so Lemma~\ref{lem:repaired-primary}(3) and~(I1) yield $\mathrm{DistrictEdge}_G(\AdjustVLT_G, a, b)$, preserving~(I4) while~(I1)--(I3) are unchanged. If $\mathrm{extract}_{\mathrm{mode}}(O(q)) = \mathrm{some}\,C$, then $C \in \calL^\star_G(q)$, so Lemma~\ref{lem:repaired-primary}(2) gives $C \subseteq \AdjustVLT_G$ (disjoint from $\{X,Y\}$), preserving~(I1) and~(I2) for $S' := S \cup C$. For~(I3), monotonicity (Lemma~\ref{lem:basic-dag}(4)) preserves blocking for all existing $p' \in B_n$, and $(\bar S \setminus \{a,b\}) \cup C = \bar S' \setminus \{a,b\}$ (as $a,b \notin C$) gives blocking for $p$. Since $(\binom{n}{2}, \emptyset, \emptyset, \emptyset)$ satisfies~(I0)--(I4), the theorem follows.
+\end{proof}
+
+\section{Finite-Tree Protocols, Adaptive Noise, and Constructive Upper Bound}\label{sec:upper}
+
+\subsection{Zero-Measure-Theory Interactive Protocol Framework}\label{subsec:protocols}
+Fix finite types $Q$, $\Sigma$, and $\Out$ with decidable equality and nonempty $\Sigma$. A finite probability mass function on a finite type $\alpha$ is a map $p : \alpha \to \R_{\ge 0}$ with $\sum_{x \in \alpha} p(x) = 1$.
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item A \emph{deterministic adaptive protocol} $P \in \mathrm{DetProtocol}(Q, \Sigma, \Out)$ is inductively either $\mathrm{halt}(\mathrm{out})$ or $\mathrm{ask}(q, \mathrm{cont})$ with $\mathrm{cont} : \Sigma \to \mathrm{DetProtocol}(Q, \Sigma, \Out)$; it uses at most $B$ queries if every root-to-leaf path has at most $B$ $\mathrm{ask}$-nodes.
+  \item A \emph{randomized budget-$B$ protocol} $\Pi = (k, \mu, \{P_i\}_{i=1}^k)$ ($k \ge 1$) is a finite convex combination (with PMF $\mu$ on $\mathrm{Fin}\,k$) of deterministic protocols $P_i$ each using at most $B$ queries. (On finite query and answer spaces, every behavioral or private-coin bounded-$B$ interactive procedure is represented exactly as such a mixture.)
+  \item An \emph{adaptive noise kernel} $N : \mathrm{List}(Q \times \Sigma) \to Q \to \mathrm{PMF}(\Sigma)$ maps the full interaction history $H_{t-1}$ and current query $q_t$ to a distribution over responses. A \emph{memoryless kernel} $\mathrm{memNoise}(K)$ ignores $H_{t-1}$ and returns $K(q_t)$.
+  \item For any event $E \subseteq \Out$, the acceptance probability $\evalProbAt(h, P, N, E)$ is defined recursively by $\evalProbAt(h, \mathrm{halt}(\mathrm{out}), N, E) := \Ind\{E(\mathrm{out})\}$ and
+  \[
+    \evalProbAt(h, \mathrm{ask}(q, \mathrm{cont}), N, E) := \sum_{a \in \Sigma} N(h, q)(a)\,\evalProbAt((q,a)::h, \mathrm{cont}(a), N, E),
+  \]
+  with $\evalProb(P, N, E) := \evalProbAt([], P, N, E)$ and $\evalRand(\Pi, N, E) := \sum_{i} \mu(i)\,\evalProb(P_i, N, E)$.
+\end{itemize}
+Given a target oracle $O : Q \to \Sigma$ and metric predicate $\WithinDist_{\mathrm{mode}}(a, b, \delta)$ (matching $d_A, d_B$ in Section~\ref{subsec:upstream}):
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $N$ obeys \emph{Model~(i)} at $\varepsilon$ iff $\forall h, q,\ 1 - N(h, q)(O(q)) \le \varepsilon$;
+  \item $N$ obeys \emph{Model~(ii-prob)} at $(\delta, \varepsilon)$ iff $\forall h, q,\ \sum_{a : \neg\WithinDist(a, O(q), \delta)} N(h, q)(a) \le \varepsilon$;
+  \item $N$ obeys \emph{Model~(ii-det)} at $\delta$ iff $N$ obeys Model~(ii-prob) at $(\delta, 0)$.
+\end{itemize}
+Straightforward structural induction yields $0 \le \evalRand(\Pi, N, E) \le 1$, complementation $\evalRand(\Pi, N, E) + \evalRand(\Pi, N, \neg E) = 1$, and the following pigeonhole lemma.
+
+\begin{lemma}[Pigeonhole indistinguishability; \code{pigeonhole\_lower\_bound}]\label{lem:pigeonhole}
+Suppose $\{E_j\}_{j \in J}$ ($|J| = M \ge 1$) are pairwise-disjoint events on $\Out$ and a single noise kernel $N$ satisfies $\evalRand(\Pi, N, E_j) \ge 1 - \eta$ for every $j \in J$. Then $\eta \ge 1 - 1/M$.
+\end{lemma}
+
+\begin{proof}
+Pointwise $\sum_{j \in J} \Ind\{E_j(\mathrm{out})\} \le 1$, so by linearity $M(1-\eta) \le \sum_{j \in J} \evalRand(\Pi, N, E_j) \le 1$.
+\end{proof}
+
+\begin{lemma}[Exact $\delta < 1$ collapse; \code{obeysModel2Prob\_\allowbreak iff\_\allowbreak model1\_\allowbreak of\_\allowbreak lt\_\allowbreak one}]\label{lem:m2-collapse}
+For $\delta \in [0, 1)$ and $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\WithinDist_{\mathrm{mode}}(a, b, \delta) \iff a = b$. Consequently, for $0 \le \delta < 1$, Model~(ii-prob) at $(\delta, \varepsilon)$ coincides identically with Model~(i) at $\varepsilon$, and Model~(ii-det) at $\delta$ coincides identically with noiseless Model~(i) ($\varepsilon = 0$).
+\end{lemma}
+
+\begin{proof}
+Since $|A \symdiff B| \in \N$, the inequality $|A \symdiff B| \le \delta < 1$ holds iff $|A \symdiff B| = 0$, i.e.\ $A = B$. For Mode~A, $\WithinDist_{\mathrm{A}}(\botnone, \botnone, \delta)$ holds ($0 \le \delta$), cross-cases are false, and $\mathrm{some}$ vs.\ $\mathrm{some}$ reduces to $|C_1 \symdiff C_2| = 0 \iff C_1 = C_2$.
+\end{proof}
+
+\subsection{Adaptive Supermartingale Majority Voting and Noisy Tree Compiler}\label{subsec:compiler}
+For $\varepsilon \in [0, 1]$, $r \in \N$, and $s \in \Z$, define the binomial upper tail
+\[
+  F_\varepsilon(r, s) :=
+  \begin{cases}
+    1 & \text{if } s \le 0,\\
+    0 & \text{if } s > r,\\
+    \sum_{i=s}^r \binom{r}{i} \varepsilon^i (1 - \varepsilon)^{r - i} & \text{if } 1 \le s \le r.
+  \end{cases}
+\]
+
+\begin{lemma}[Binomial tail properties and majority bound; \code{binomTail\_maj\_bound}]\label{lem:binom}
+For all $\varepsilon \in [0, 1]$, $r \in \N$, and $s \in \Z$:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $F_\varepsilon(r, s) \le F_\varepsilon(r, s - 1)$, and $F_\varepsilon(r + 1, s) = \varepsilon F_\varepsilon(r, s - 1) + (1 - \varepsilon) F_\varepsilon(r, s)$.
+  \item For all $k \in \N$ and $\varepsilon \in [0, 1/2]$, $F_\varepsilon(2k + 1, k + 1) \le \varepsilon\bigl(4\varepsilon(1 - \varepsilon)\bigr)^k$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Monotonicity adds a nonnegative term at each decrement of $s$ (using $\sum_{i=0}^r \binom{r}{i}\varepsilon^i(1-\varepsilon)^{r-i} = 1$ at $s = 1$). The Pascal identity follows directly from $\binom{r+1}{i} = \binom{r}{i-1} + \binom{r}{i}$ for $2 \le s \le r$ and direct boundary evaluation otherwise.
+
+(2)~For each $j \in \{k+1, \dots, 2k+1\}$, write $r := j - (k+1) \in \{0, \dots, k\}$ so $2k + 1 - j = k - r$. Because $0 \le \varepsilon \le 1 - \varepsilon$, we have $\varepsilon^r \le (1-\varepsilon)^r$ (division-free, valid at $\varepsilon = 0$ and $\varepsilon = 1/2$), giving
+\[
+  \varepsilon^j (1-\varepsilon)^{2k+1-j}
+  = \varepsilon \cdot \varepsilon^k \cdot \varepsilon^r (1-\varepsilon)^{k-r}
+  \le \varepsilon \bigl(\varepsilon(1-\varepsilon)\bigr)^k.
+\]
+Summing over $j = k+1, \dots, 2k+1$ and using $\sum_{j=k+1}^{2k+1} \binom{2k+1}{j} = \frac{1}{2} 2^{2k+1} = 4^k$ yields $F_\varepsilon(2k+1, k+1) \le \varepsilon (4\varepsilon(1-\varepsilon))^k$.
+\end{proof}
+
+\begin{lemma}[Adaptive supermartingale dominance and noisy tree compiler]\label{lem:compiler}
+Fix an oracle $O : Q \to \Sigma$, $\varepsilon \in [0, 1/2]$, and an adaptive noise kernel $N$ obeying Model~(i) at $\varepsilon$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Adaptive block dominance (\code{adaptive\_block\_dominance}):} Let $\mathrm{repeatAsk}(m, q, f)$ issue $q$ sequentially $m$ times and pass the response tuple $v \in \Sigma^m$ to $f$. For every history $h$ and $s \in \Z$,
+  \[
+    \evalProbAt\bigl(h, \mathrm{repeatAsk}(m, q, \mathrm{halt}), N, \{v : |\{j : v_j \neq O(q)\}| \ge s\}\bigr) \le F_\varepsilon(m, s).
+  \]
+  In particular, for $m = 2k + 1$, letting $\majVote(v)$ denote the unique element occurring $\ge k+1$ times in $v$ (else a fixed default), $\evalProbAt(h, \mathrm{repeatAsk}(2k+1, q, \mathrm{halt}\circ\majVote), N, (\neq O(q))) \le \varepsilon(4\varepsilon(1-\varepsilon))^k$.
+  \item \emph{Noisy tree compiler (\code{noisy\_\allowbreak tree\_\allowbreak compiler}):} Given any deterministic protocol $T$ using at most $d$ queries, let $\mathrm{compile}(k, T)$ recursively replace each $\mathrm{ask}(q, \mathrm{cont})$ by
+  \[
+    \mathrm{repeatAsk}\bigl(2k+1,\ q,\ \lambda v.\ \mathrm{compile}(k, \mathrm{cont}(\majVote(v)))\bigr).
+  \]
+  Then $\mathrm{compile}(k, T)$ uses at most $d(2k+1)$ queries and satisfies, for every history $h$,
+  \[
+    \evalProbAt\bigl(h, \mathrm{compile}(k, T), N, (\neq \evalDet(O, T))\bigr) \le d \cdot \varepsilon \bigl(4\varepsilon(1-\varepsilon)\bigr)^k.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Induct on $m$ universally over all $h$ and $s \in \Z$. Base $m = 0$: both sides equal $\Ind\{0 \ge s\}$. Step $m \to m + 1$: let $p := 1 - N(h, q)(O(q)) \le \varepsilon$. Conditioning on the first answer $a_0 \in \Sigma$, applying the induction hypothesis at history $(q,a_0)::h$ with threshold $s - 1$ when $a_0 \neq O(q)$ and threshold $s$ when $a_0 = O(q)$, and using Lemma~\ref{lem:binom}(1) gives
+\[
+  \mathrm{LHS} \le p\,F_\varepsilon(m, s-1) + (1-p)\,F_\varepsilon(m, s)
+  = F_\varepsilon(m, s) + p\bigl(F_\varepsilon(m, s-1) - F_\varepsilon(m, s)\bigr)
+  \le F_\varepsilon(m+1, s).
+\]
+For $m = 2k+1$, $\majVote(v) \neq O(q)$ implies at least $k+1$ errors, so Lemma~\ref{lem:binom}(2) gives the majority bound.
+
+(2)~Induct on $d$ universally over all $h$. Base $d = 0$ ($T = \mathrm{halt}(\mathrm{out})$) gives $0 \le 0$. Step $d \to d+1$: if $T = \mathrm{halt}(\mathrm{out})$, LHS $= 0$. If $T = \mathrm{ask}(q, \mathrm{cont})$, unroll the first $2k+1$ queries of $q$. On realizations $v \in \Sigma^{2k+1}$ with $\majVote(v) \neq O(q)$, bound the residual failure probability by~$1$; by~(1), the total weight of such blocks is $\le \varepsilon(4\varepsilon(1-\varepsilon))^k$. On realizations with $\majVote(v) = O(q)$, we follow $\mathrm{cont}(O(q))$, whose noiseless output equals $\evalDet(O, T)$; by the induction hypothesis at the updated history, the residual failure probability is $\le d \cdot \varepsilon(4\varepsilon(1-\varepsilon))^k$. Since good blocks have total weight $\le 1$, summing both contributions gives $\le (d+1)\varepsilon(4\varepsilon(1-\varepsilon))^k$.
+\end{proof}
+
+\begin{theorem}[Constructive Model~(i) upper bound; \code{model1\_upper\_bound}]\label{thm:b2}
+Fix $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\varepsilon \in [0, 1/2)$, and $\eta \ge 0$ with either $\varepsilon = 0$ or $\eta > 0$. For every $B \ge B_{\mathrm{up}}(n, \varepsilon, \eta)$ as defined in~\eqref{eq:upper-budget}, the deterministic protocol $\Pi := \mathrm{compile}(k^\star(n,\varepsilon,\eta), \calT_{\mathrm{cl}})$ uses at most $B$ queries and achieves $\evalProb(\Pi, N, \Correct(G)) \ge 1 - \eta$ uniformly over all causal DAGs $G$ with $Y \not\leadsto X$, all valid deterministic oracles $O$, and all adaptive Model~(i) noise kernels $N$ at $\varepsilon$.
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{prop:closure}, $\calT_{\mathrm{cl}}$ uses at most $D := \binom{n}{2}$ queries and $\evalDet(O, \calT_{\mathrm{cl}})$ satisfies $\Correct(G)$. By Lemma~\ref{lem:compiler}(2), the failure probability of $\Pi$ is at most $D\varepsilon(4\varepsilon(1-\varepsilon))^{k^\star}$. When $\varepsilon = 0$, this is $0 \le \eta$. When $\varepsilon \in (0, 1/2)$ and $\eta > 0$, we have $4\varepsilon(1-\varepsilon) = 1 - (1-2\varepsilon)^2 \in (0, 1)$, so $\ln\frac{1}{4\varepsilon(1-\varepsilon)} > 0$. By definition of $k^\star$ in~\eqref{eq:upper-budget}, $k^\star \ln\frac{1}{4\varepsilon(1-\varepsilon)} \ge \ln(D\varepsilon/\eta)$, whence $\ln(D\varepsilon(4\varepsilon(1-\varepsilon))^{k^\star}/\eta) \le 0$ and $D\varepsilon(4\varepsilon(1-\varepsilon))^{k^\star} \le \eta$.
+\end{proof}
+
+\begin{proposition}[Trivial $0$-query guessing boundary; \code{trivial\_zero\_query\_guessing}]\label{prop:b0}
+For all $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\eta \ge 1 - (2^{n-2}+1)^{-1}$, and $B \in \N$, the $0$-query protocol $\Pi_{\mathrm{unif}}$ sampling uniformly from $\{\mathrm{some}\,S : S \subseteq V \setminus \{X,Y\}\} \cup \{\bot\}$ (cardinality $2^{n-2}+1$) satisfies $\evalRand(\Pi_{\mathrm{unif}}, N, \Correct(G)) \ge 1 - \eta$ for every causal DAG $G$ and every noise kernel $N$.
+\end{proposition}
+
+\begin{proof}
+Every DAG $G$ has at least one correct element in the candidate set of size $2^{n-2}+1$, which receives mass $(2^{n-2}+1)^{-1} \ge 1 - \eta$.
+\end{proof}
+
+\section{Set-Erasure Impossibility ($\delta \ge 1$) and High-Noise Threshold ($\varepsilon \ge 1/2$)}\label{sec:thresholds}
+
+\subsection{The Chain Family and Model~(ii) Sharp Threshold}\label{subsec:chain}
+Fix $n \ge 2$ and $V = \{X, Y\} \sqcup W$ ($|W| = n - 2$). For each $S \subseteq W$, list $W \setminus S = \{w_1 < \dots < w_r\}$ in canonical order and define the pure-observed DAG $\tilde G^{(S)}$ ($U = \emptyset$) with edges:
+\[
+  X \to Y; \qquad z \to X,\ z \to Y \quad (\forall z \in S); \qquad Y \to w_1 \to w_2 \to \dots \to w_r \quad (\text{if } r \ge 1).
+\]
+Also define $\tilde G_{\mathrm{unadj}}$ ($U = \{U_0\}$) with edges $X \to Y$, $U_0 \to X$, $U_0 \to Y$, and the chain $Y \to w_1 \to \dots \to w_{n-2}$ over all of $W$.
+
+\begin{lemma}[Chain family properties; \code{chainDAG\_valid\_iff}, \code{chainDAG\_minPrimarySets}]\label{lem:chain}
+For every $n \ge 2$:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item Every $\tilde G^{(S)}$ ($S \subseteq W$) and $\tilde G_{\mathrm{unadj}}$ is acyclic ($\mathrm{topo}$: $U_0 \mapsto 0$, $z \in S \mapsto 1$, $X \mapsto 2$, $Y \mapsto 3$, $w_i \mapsto 3 + i$) and satisfies $Y \not\leadsto X$.
+  \item $\calA(X, Y; \tilde G^{(S)}) = \{S\}$ for every $S \subseteq W$, and $\calA(X, Y; \tilde G_{\mathrm{unadj}}) = \varnothing$.
+  \item For every $S \subseteq W$ and every query $q = ((A,B), T) \in \calQ_n$, $|\calL^\star_{\tilde G^{(S)}}(q)| = 1$, and its unique element $P^\star_{\tilde G^{(S)}}(q)$ satisfies $P^\star_{\tilde G^{(S)}}(q) \subseteq S$.
+  \item For every $q \in \calQ_n$, $|\calL^\star_{\tilde G_{\mathrm{unadj}}}(q)| \le 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Immediate from $\mathrm{topo}$.
+
+(2)~In $\tilde G^{(S)}$, $\cn(X,Y) = \{Y\}$ and $\forb(X,Y) = \{Y\} \cup (W \setminus S)$, so any $S' \in \calA$ satisfies $S' \subseteq S$. In $R_{\mathrm{pbd}}$ ($X \to Y$ deleted), every $z \in S$ forms the open fork $X \leftarrow z \to Y$ unless $z \in S'$, forcing $S' = S$. Conversely, every edge incident to $X$ in $R_{\mathrm{pbd}}$ is $z \to X$ with $z \in S$, blocking all paths from $X$ to $Y$, so $S \in \calA$. In $\tilde G_{\mathrm{unadj}}$, $X \leftarrow U_0 \to Y$ is unblockable, so $\calA = \varnothing$.
+
+(3)~In $\tilde G^{(S)}$, $F_{XY} = \{X, Y\} \cup (W \setminus S)$, and parent sets are $\pa(z) = \emptyset$ ($z \in S$), $\pa(X) = S$, $\pa(Y) = S \cup \{X\}$, $\pa(w_1) = \{Y\}$, and $\pa(w_i) = \{w_{i-1}\}$ ($i \ge 2$). Exhaust all pairs $\{A,B\}$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item If $\{A,B\} \cap S \neq \emptyset$: the vertex in $S$ has no parents, so $\neg(A \leftrightarrow B \mid T)$ and $\calL^\star = \{\emptyset\}$.
+  \item If $\{A,B\} = \{w_i, w_j\}$ ($i < j$) or $\{Y, w_j\}$: walking backward from $w_j$ along unique parents stays strictly above $\mathrm{topo}(A)$ until hitting $A$, so no common ancestor avoids $\{A,B\}$; hence $\calL^\star = \{\emptyset\}$.
+  \item If $\{A,B\} = \{X, Y\}$: the strict ancestors of $X$ are $S$, each pointing directly to both $X$ and $Y$. Since $S \cap F_{XY} = \emptyset$, $\calL^\star = \{S \setminus T\}$.
+  \item If $\{A,B\} = \{X, w_j\}$: for each $z \in S$, the unique directed path from $z$ to $w_j$ avoiding $X$ is $z \to Y \to w_1 \to \dots \to w_j$. If $T \cap \{Y, w_1, \dots, w_{j-1}\} \neq \emptyset$, no arc exists ($\calL^\star = \{\emptyset\}$); otherwise $\{Y, w_1, \dots, w_{j-1}\} \subseteq F_{XY}$ is forbidden from any admissible blocker, so $\calL^\star = \{S \setminus T\}$.
+\end{itemize}
+In every case $|\calL^\star| = 1$ and the unique set lies in $\{\emptyset, S \setminus T\} \subseteq 2^S$.
+
+(4)~In $\tilde G_{\mathrm{unadj}}$, every observed vertex belongs to $F_{XY}(\tilde G_{\mathrm{unadj}}) = V$, so any admissible blocker must be $\emptyset$; hence $\calL^\star_{\tilde G_{\mathrm{unadj}}}(q) \subseteq \{\emptyset\}$ has cardinality $\le 1$.
+\end{proof}
+
+\begin{theorem}[Model~(ii) $\delta \ge 1$ impossibility and sharp $n = 2$ split]\label{thm:a}
+Fix $\delta \ge 1$ (except in~\textup{(3)--(4)}, where $\delta \ge 0$) and $B \in \N$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Mode~B ($n \ge 2$; \code{model2\_delta\_ge\_one\_familySet}):} Every protocol achieving Model~(ii-det) at $(\delta, \eta, B)$ satisfies $\eta \ge 1 - (2^{n-2}+1)^{-1}$ (matching Proposition~\ref{prop:b0} exactly; restricting to $\{\tilde G^{(S)}\}$ alone also gives $\eta \ge 1 - 2^{-(n-2)}$ under literal~\eqref{eq:literal-bicond}, a prose-only remark not formalized in \code{Proof.lean}).
+  \item \emph{Mode~A ($n \ge 3$; \code{model2\_delta\_ge\_one\_singleSet}):} Every protocol achieving Model~(ii-det) at $(\delta, \eta, B)$ satisfies $\eta \ge 1 - K(n,\delta)^{-1} \ge 1 - \frac{1}{n-1} \ge \frac{1}{2}$, where $K(n,\delta)$ is~\eqref{eq:ball-card} (independent of $d_A(\cdot, \botnone)$; formalized in \code{Proof.lean} for intended correctness~\eqref{eq:intended-correct} and extending immediately in prose to literal correctness~\eqref{eq:literal-bicond} since every $\tilde G^{(S)}$ has $\calA \neq \varnothing$).
+  \item \emph{$n = 2$, Mode~A deterministic solvability (\code{n2\_singleSet\_model2Det\_achievable}):} For every $\delta \ge 0$, Model~(ii-det) at $n = 2$ is solvable in $B = 1$ query with $\eta = 0$.
+  \item \emph{$n = 2$, Mode~A probabilistic collapse (\code{n2\_singleSet\_model2Prob\_iff\_model1}):} For every $\delta \ge 0$, $\varepsilon \ge 0$, $\eta$, and $B \in \N$, Model~(ii-prob) at $n = 2$ under Mode~A is equivalent to Model~(i) at $(\varepsilon, \eta, B)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1)~Under Mode~B, let $N_\emptyset$ be the deterministic constant kernel returning $\emptyset \in 2^{2^V}$ on every query. It satisfies $d_B(\emptyset, \calL^\star(q)) = |\calL^\star(q)| \le 1 \le \delta$ for all $2^{n-2}+1$ graphs $\{\tilde G^{(S)}\}_{S \subseteq W} \cup \{\tilde G_{\mathrm{unadj}}\}$ by Lemma~\ref{lem:chain}(3)--(4). Since their winning events are pairwise disjoint by Lemma~\ref{lem:chain}(2), Lemma~\ref{lem:pigeonhole} gives $\eta \ge 1 - (2^{n-2}+1)^{-1}$.
+
+(2)~Under Mode~A for $n \ge 3$, consider $\calF_\delta := \{\tilde G^{(S)} : S \subseteq W,\ |S| \le \lfloor\delta\rfloor\}$, of cardinality $K(n,\delta) \ge \binom{n-2}{0} + \binom{n-2}{1} = n - 1 \ge 2$. By Lemma~\ref{lem:chain}(3), each $\tilde G^{(S)} \in \calF_\delta$ has unique single-set oracle $O(q) = \mathrm{some}\,P^\star(q)$ with $|P^\star(q)| \le |S| \le \lfloor\delta\rfloor \le \delta$. Thus the deterministic constant kernel returning $\mathrm{some}\,\emptyset$ obeys Model~(ii-det) for every graph in $\calF_\delta$, and Lemma~\ref{lem:pigeonhole} yields $\eta \ge 1 - K(n,\delta)^{-1}$.
+
+(3)--(4)~At $n = 2$, $V = \{X, Y\}$, so $F_{XY}(G) = V$ and $\AdjustVLT_G = \emptyset$ for every $G$. On the unique query $q_0 = ((X,Y), \emptyset)$ (ordered with $p_0.1 < p_0.2$), any valid Mode~A oracle satisfies $O_G(q_0) \in \{\mathrm{some}\,\emptyset, \botnone\}$, with $\calA(G) = \{\emptyset\} \iff O_G(q_0) = \mathrm{some}\,\emptyset$ and $\calA(G) = \varnothing \iff O_G(q_0) = \botnone$ by Lemmas~\ref{lem:district} and~\ref{lem:adjust-complete}. Under $d_A(\mathrm{some}\,C, \botnone) = +\infty$, $\WithinDist_{\mathrm{A}}(a, O_G(q_0), \delta)$ holds iff $a$ and $O_G(q_0)$ have the same $\mathrm{Option}$ constructor (both $\botnone$ or both $\mathrm{some}\,\cdot$). For Model~(ii-det), querying $q_0$ once and mapping $\botnone \mapsto \bot$, $\mathrm{some}\,C \mapsto \mathrm{some}\,\emptyset$ achieves $\eta = 0$ in $B = 1$ query. For Model~(ii-prob), ($\Rightarrow$) is immediate since Model~(i) implies Model~(ii-prob) for $\delta \ge 0$; for ($\Leftarrow$), given a Model~(i) protocol $\Pi$, collapsing every incoming answer via $\mathrm{some}\,C \mapsto \mathrm{some}\,\emptyset$, $\botnone \mapsto \botnone$ pushes any Model~(ii-prob) kernel forward to a valid adaptive Model~(i) kernel with the exact same acceptance probability.
+\end{proof}
+
+\subsection{The Parallel M-Bias Family and Model~(i) Threshold ($\varepsilon \ge 1/2$)}\label{subsec:mbias}
+Fix $n \ge 4$ and set $k := \lfloor(n-2)/2\rfloor \ge 1$. Partition $V \setminus \{X, Y\} = \{A_1, \dots, A_k\} \sqcup \{B_1, \dots, B_k\} \sqcup R$, where $R = \emptyset$ for $n$ even and $R = \{w_0\}$ for $n$ odd. For each bitstring $b \in \{0,1\}^k$, define $G_b$ with latent vertices $\{U_i^X, U_i^{M1}, U_i^{M2} : 1 \le i \le k\}$ (of cardinality $3k$) and edges:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $X \to Y$, and for each $i \in \{1, \dots, k\}$: $A_i \to Y$, $U_i^X \to X$, $U_i^X \to A_i$;
+  \item if $b_i = 0$: $U_i^{M1} \to X$, $U_i^{M1} \to B_i$, $U_i^{M2} \to Y$, $U_i^{M2} \to B_i$;
+  \item if $b_i = 1$: $B_i \to A_i$, $B_i \to Y$;
+  \item if $R = \{w_0\}$: $w_0$ is isolated.
+\end{itemize}
+
+\begin{lemma}[Parallel M-Bias family; \code{mbiasDAG\_valid\_recovers\_bit}, \code{mbiasDAG\_oracle\_le\_two}]\label{lem:mbias}
+For every $n \ge 4$ and $b \in \{0,1\}^k$ ($k = \lfloor(n-2)/2\rfloor$):
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $G_b$ is acyclic ($\mathrm{topo}$: all $U \mapsto 0$, $B_i \mapsto 1$, $A_i \mapsto 2$, $X \mapsto 3$, $Y \mapsto 4$, $w_0 \mapsto 5$) and satisfies $Y \not\leadsto X$.
+  \item Setting $S_b := \{A_1, \dots, A_k\} \cup \{B_i : b_i = 1\}$, we have $S_b \in \calA(X, Y; G_b)$, and every $S \in \calA(X, Y; G_b)$ satisfies $A_i \in S$ and $(B_i \in S \iff b_i = 1)$ for all $i$. Hence the families $\{\calA(X, Y; G_b)\}_{b \in \{0,1\}^k}$ are nonempty and pairwise disjoint.
+  \item For every query $q \in \calQ_n$ and every $b \in \{0,1\}^k$, $|\calL^\star_{G_b}(q)| \le 1$; moreover, as $b$ ranges over $\{0,1\}^k$, the map $b \mapsto \calL^\star_{G_b}(q)$ takes at most $2$ distinct values.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Immediate from $\mathrm{topo}$.
+
+(2)~We have $\forb_{G_b}(X,Y) = \{Y\}$ and $F_{XY}(G_b) = \{X, Y\}$. For any $S \in \calA(X,Y;G_b)$: each collider-free path $X \leftarrow U_i^X \to A_i \to Y$ in $R_{\mathrm{pbd}}$ forces $A_i \in S$; if $b_i = 0$, the M-bias path $X \leftarrow U_i^{M1} \to B_i \leftarrow U_i^{M2} \to Y$ has childless collider $B_i$, forcing $B_i \notin S$; if $b_i = 1$, since $A_i \in S$, the path $X \leftarrow U_i^X \to A_i \leftarrow B_i \to Y$ has collider $A_i \in S$ and non-collider $B_i$, forcing $B_i \in S$. Conversely, in $\calD_{G_b}(S_b)$, every $U_i^X$ reaches only $\{X, A_i\} \subseteq \bar S_b$, while for $b_i = 0$ the childless $B_i \notin \bar S_b$ prevents $U_i^{M1}, U_i^{M2}$ from connecting distinct vertices of $\bar S_b$, and for $b_i = 1$ we have $B_i \in \bar S_b$ so $B_i$ cannot act as an internal peak; hence $Y$ is isolated in $\calD_{G_b}(S_b)$ and $S_b \in \calA(X,Y;G_b)$ by Lemma~\ref{lem:district}.
+
+(3)~A vertex $c$ can be the peak of a confounding arc only if it has out-degree $\ge 2$. In $G_b$, the only vertices with out-degree $\ge 2$ are $U_i^X$ (descendants $\{U_i^X, X, A_i, Y\}$, independent of $b$), $B_i$ when $b_i = 1$ (descendants $\{B_i, A_i, Y\}$), and $U_i^{M1}, U_i^{M2}$ when $b_i = 0$ (descendants $\{U_i^{M1}, X, B_i, Y\}$ and $\{U_i^{M2}, Y, B_i\}$). Checking all unordered pairs $\{P,Q\} \subseteq V$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $\{P,Q\} = \{X, Y\}$: only $U_i^X$ reach both without passing through $X$ internally, giving $\calL^\star = \{\{A_1,\dots,A_k\} \setminus T\}$ (independent of $b$).
+  \item $\{P,Q\} = \{X, A_i\}$: $U_i^X$ gives $\calL^\star = \emptyset$ (independent of $b$).
+  \item $\{P,Q\} = \{A_i, Y\}$: only $U_i^X$ (via $X \in F_{XY}$) and $B_i$ (when $b_i = 1$) reach both; hence $\calL^\star$ is $\emptyset$ if $X \notin T$, $\{\emptyset\}$ if $X \in T$ and ($b_i = 0$ or $B_i \in T$), and $\{\{B_i\}\}$ if $X \in T$, $b_i = 1$, $B_i \notin T$---depending only on $b_i$ and taking $\le 2$ values.
+  \item $\{P,Q\} \in \{\{X, B_i\}, \{Y, B_i\}\}$: only $U_i^{M1}$ or $U_i^{M2}$ (when $b_i = 0$) reach both, giving $\emptyset$ if $b_i = 0$ and $\{\emptyset\}$ if $b_i = 1$---depending only on $b_i$.
+  \item All other pairs (including those involving $w_0$, or $\{A_i, A_j\}$, $\{B_i, B_j\}$, $\{A_i, B_j\}$): no peak has both endpoints as strict descendants, so $\calL^\star = \{\emptyset\}$ (independent of $b$).
+\end{itemize}
+Thus $|\calL^\star_{G_b}(q)| \le 1$ everywhere and $b \mapsto \calL^\star_{G_b}(q)$ takes at most $2$ values across all $2^k$ graphs.
+\end{proof}
+
+\begin{theorem}[Model~(i) high-noise impossibility; \code{model1\_eps\_ge\_half\_impossibility}]\label{thm:b1}
+For every $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\varepsilon \ge 1/2$, and $B \in \N$, any protocol achieving Model~(i) at $(\varepsilon, \eta, B)$ satisfies $\eta \ge 1/2$. Moreover, for $n \ge 4$, $\eta \ge 1 - 2^{-\lfloor(n-2)/2\rfloor}$ (formalized in \code{Proof.lean} for intended correctness~\eqref{eq:intended-correct} and extending immediately in prose to literal correctness~\eqref{eq:literal-bicond} since every $G_b$ has $\calA \neq \varnothing$).
+\end{theorem}
+
+\begin{proof}
+For $n \ge 4$, Lemma~\ref{lem:mbias}(3) ensures that for each $q \in \calQ_n$ the unique valid oracle values $\{O_{G_b}(q) : b \in \{0,1\}^k\}$ lie in a set $\{v_0, v_1\}$ of size at most~$2$. Define a single memoryless channel $K_{\mathrm{unif}}$ returning $v_0$ with probability~$1$ if $v_0 = v_1$, and putting mass $1/2$ on each of $v_0, v_1$ if $v_0 \neq v_1$. Then $1 - K_{\mathrm{unif}}(q, O_{G_b}(q)) \in \{0, 1/2\} \le \varepsilon$ for every $b \in \{0,1\}^k$, so $\mathrm{memNoise}(K_{\mathrm{unif}})$ obeys Model~(i) simultaneously for all $2^k$ graphs. Lemma~\ref{lem:pigeonhole} yields $\eta \ge 1 - 2^{-k}$ (which is $\ge 1/2$ since $k \ge 1$). For $n \in \{2, 3\}$, applying the same $1/2$-flip channel to the $2$-graph pair $(\tilde G^{(\emptyset)}, \tilde G_{\mathrm{unadj}})$ from Lemma~\ref{lem:chain} gives $\eta \ge 1/2$.
+\end{proof}
+
+\section{Adaptive KL/TV Tree Bounds and $\Omega(n^2)$ Lower Bound}\label{sec:lower}
+
+\subsection{Elementary Adaptive KL and TV Bounds Without Transcript Spaces}\label{subsec:kl-tv}
+For $p, q \in [0, 1]$, define the binary Kullback--Leibler divergence (with the standard convention $0\ln 0 = 0$, matching \code{rlog 0 = 0} in \code{Proof.lean}) by
+\[
+  \kl_0(p, q) := p \ln(p/q) + (1-p)\ln\bigl((1-p)/(1-q)\bigr),
+\]
+so $\kl_0(1-\varepsilon, \varepsilon) = \dKL(\varepsilon) = (1-2\varepsilon)\ln\frac{1-\varepsilon}{\varepsilon} > 0$ for $\varepsilon \in (0, 1/2)$. For finite PMFs $p, q$ on $\Sigma$, define $\TV(p, q) := \frac{1}{2}\sum_{a \in \Sigma} |p(a) - q(a)|$. Given a query predicate $S_{\mathrm{hit}} \subseteq Q$ and memoryless channel $K : Q \to \mathrm{PMF}(\Sigma)$, define expected hits recursively on deterministic protocols by
+\begin{align*}
+  \expHits(S_{\mathrm{hit}}, K, \mathrm{halt}(\mathrm{out})) &:= 0, \\
+  \expHits(S_{\mathrm{hit}}, K, \mathrm{ask}(q, \mathrm{cont})) &:= \Ind\{S_{\mathrm{hit}}(q)\} + \sum_{a \in \Sigma} K(q, a)\,\expHits(S_{\mathrm{hit}}, K, \mathrm{cont}(a)),
+\end{align*}
+and linearly on randomized protocols by $\expHitsRand(S_{\mathrm{hit}}, K, \Pi) := \sum_i \mu(i)\,\expHits(S_{\mathrm{hit}}, K, P_i)$.
+
+\begin{lemma}[Log-sum inequality and zero-calculus Bregman monotonicity]\label{lem:logsum}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Finite log-sum inequality (\code{log\_sum\_ineq}):} For any finite index set $\iota$ and $u, v : \iota \to \R_{\ge 0}$ satisfying $u(x) > 0 \implies v(x) > 0$, with $U := \sum_x u(x)$ and $V := \sum_x v(x)$,
+  \[
+    U \ln(U/V) \le \sum_{x \in \iota} u(x)\ln\bigl(u(x)/v(x)\bigr).
+  \]
+  \item \emph{Bregman monotonicity (\code{kl0\_mono\_bregman}):} If $0 < q \le \eta < 1/2$ and $1 - \eta \le p < 1$, then $\kl_0(p, q) \ge \kl_0(1-\eta, \eta) = \dKL(\eta)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~If $U = 0$, every $u(x) = 0$ and both sides vanish. If $U > 0$, then $V > 0$. For each $x$ with $u(x) > 0$, applying $\ln t \le t - 1$ at $t = \frac{U v(x)}{V u(x)} > 0$ gives $u(x)(\ln(U/V) - \ln(u(x)/v(x))) \le \frac{U}{V}v(x) - u(x)$; when $u(x) = 0$, $0 \le \frac{U}{V}v(x) - 0$. Summing over $x \in \iota$ gives $U\ln(U/V) - \sum_x u(x)\ln(u(x)/v(x)) \le \frac{U}{V}V - U = 0$.
+
+(2)~Set $p_0 := 1 - \eta$ and $q_0 := \eta$. Expanding logarithms directly yields
+\[
+  \kl_0(p, q) - \kl_0(p_0, q)
+  = \kl_0(p, p_0) + (p - p_0)\ln\frac{p_0(1-q)}{q(1-p_0)} \ge 0,
+\]
+since $\kl_0(p, p_0) \ge 0$ by~(1), $p \ge p_0$, and $p_0 > q \implies p_0(1-q) > q(1-p_0)$. Next, applying $-\ln t \ge 1 - t$ at $t_1 = q/q_0$ and $t_2 = (1-q)/(1-q_0)$ yields
+\begin{align*}
+  \kl_0(p_0, q) - \kl_0(p_0, q_0)
+  &= p_0 \ln\frac{q_0}{q} + (1-p_0)\ln\frac{1-q_0}{1-q} \\
+  &\ge p_0\!\left(1 - \frac{q}{q_0}\right) + (1-p_0)\!\left(1 - \frac{1-q}{1-q_0}\right)
+  = (q_0 - q)\frac{p_0 - q_0}{q_0(1-q_0)} \ge 0. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[Adaptive KL, TV, and disjoint-hits tree bounds]\label{lem:adaptive-bounds}
+Let $K_0, K_1 : Q \to \mathrm{PMF}(\Sigma)$ be memoryless channels, $S_{\mathrm{hit}} \subseteq Q$, $\Pi$ a randomized budget-$B$ protocol, and $E \subseteq \Out$.
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Same-support preservation and adaptive KL bound (\code{adaptive\_\allowbreak kl\_\allowbreak rand\_\allowbreak bound}):} Suppose $K_0(q,a) > 0 \iff K_1(q,a) > 0$ for all $q, a$. Then
+  \[
+    \evalRand(\Pi, \mathrm{memNoise}(K_0), E) > 0 \iff \evalRand(\Pi, \mathrm{memNoise}(K_1), E) > 0.
+  \]
+  If additionally $\sum_a K_0(q,a)\ln\frac{K_0(q,a)}{K_1(q,a)} \le \Ind\{S_{\mathrm{hit}}(q)\}\,c$ for all $q \in Q$ (with $c \ge 0$), then
+  \[
+    \kl_0\bigl(\evalRand(\Pi, \mathrm{memNoise}(K_0), E),\ \evalRand(\Pi, \mathrm{memNoise}(K_1), E)\bigr) \le c \cdot \expHitsRand(S_{\mathrm{hit}}, K_0, \Pi).
+  \]
+  \item \emph{Adaptive TV bound (\code{adaptive\_\allowbreak tv\_\allowbreak rand\_\allowbreak bound}):} If $\TV(K_0(q), K_1(q)) \le \Ind\{S_{\mathrm{hit}}(q)\}\,c$ for all $q \in Q$ (with $c \ge 0$), then
+  \[
+    \bigl|\evalRand(\Pi, \mathrm{memNoise}(K_0), E) - \evalRand(\Pi, \mathrm{memNoise}(K_1), E)\bigr| \le c \cdot \expHitsRand(S_{\mathrm{hit}}, K_0, \Pi).
+  \]
+  \item \emph{Disjoint-hits budget bound (\code{disjoint\_\allowbreak hits\_\allowbreak rand\_\allowbreak sum\_\allowbreak le\_\allowbreak budget}):} If $\{S_e\}_{e \in I}$ is a finite family of pairwise-disjoint query predicates, then $\sum_{e \in I} \expHitsRand(S_e, K_0, \Pi) \le B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We prove each claim by structural induction on deterministic protocols $P$ and lift to $\Pi = (k, \mu, \{P_i\})$.
+
+(1)~Same-support preservation follows immediately by induction on $P$ (a nonnegative sum is positive iff some term is positive). For the KL bound on $P = \mathrm{ask}(q, \mathrm{cont})$, let $p_a := \evalProb(\mathrm{cont}(a), \mathrm{memNoise}(K_0), E)$ and similarly $q_a$ for $K_1$, so $p = \sum_a K_0(q,a) p_a$ and $q = \sum_a K_1(q,a) q_a$. By same-support preservation applied to both $E$ and $\neg E$, Lemma~\ref{lem:logsum}(1) applies to both $u_a = K_0(q,a)p_a$, $v_a = K_1(q,a)q_a$ and $u'_a = K_0(q,a)(1-p_a)$, $v'_a = K_1(q,a)(1-q_a)$. Splitting $\ln\frac{K_0(q,a)p_a}{K_1(q,a)q_a} = \ln\frac{K_0(q,a)}{K_1(q,a)} + \ln\frac{p_a}{q_a}$ on positive terms gives
+\begin{align*}
+  \kl_0(p, q)
+  &\le \sum_a K_0(q,a)\ln\frac{K_0(q,a)}{K_1(q,a)} + \sum_a K_0(q,a)\,\kl_0(p_a, q_a) \\
+  &\le \Ind\{S_{\mathrm{hit}}(q)\}\,c + \sum_a K_0(q,a)\,c\,\expHits(S_{\mathrm{hit}}, K_0, \mathrm{cont}(a))
+  = c\,\expHits(S_{\mathrm{hit}}, K_0, P).
+\end{align*}
+Applying Lemma~\ref{lem:logsum}(1) once more over the mixture weights $\mu(i)$ lifts the inequality to $\Pi$.
+
+(2)~For $P = \mathrm{ask}(q, \mathrm{cont})$, set $f_i(a) := \evalProb(\mathrm{cont}(a), \mathrm{memNoise}(K_i), E) \in [0, 1]$. Using $\sum_a (K_0(q,a) - K_1(q,a)) = 0$ and $|f_1(a) - 1/2| \le 1/2$:
+\begin{align*}
+  \biggl|\sum_a K_0(q,a) f_0(a) - \sum_a K_1(q,a) f_1(a)\biggr|
+  &\le \sum_a K_0(q,a)|f_0(a) - f_1(a)| \\
+  &\quad + \biggl|\sum_a (K_0(q,a) - K_1(q,a))\Bigl(f_1(a) - \tfrac{1}{2}\Bigr)\biggr| \\
+  &\le \sum_a K_0(q,a)\,c\,\expHits(S_{\mathrm{hit}}, K_0, \mathrm{cont}(a)) + \TV(K_0(q), K_1(q)) \\
+  &\le c\,\expHits(S_{\mathrm{hit}}, K_0, P).
+\end{align*}
+Triangle inequality over $\mu(i)$ lifts to $\Pi$.
+
+(3)~For $P = \mathrm{halt}(\mathrm{out})$, $0 \le B$. For $P = \mathrm{ask}(q, \mathrm{cont})$ using at most $b + 1$ queries, pairwise disjointness yields $\sum_{e \in I} \Ind\{S_e(q)\} \le 1$, and the induction hypothesis gives $\sum_e \expHits(S_e, K_0, \mathrm{cont}(a)) \le b$; averaging over $K_0(q,a)$ gives $\le 1 + b$, and averaging over $\mu(i)$ yields $\le B$.
+\end{proof}
+
+\begin{theorem}[Impossibility of exact correctness $\eta = 0$ for $\varepsilon \in (0,1)$; \code{model1\_eta\_zero\_impossibility}]\label{thm:b1b}
+For all $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\varepsilon \in (0, 1)$, and finite $B \in \N$, no budget-$B$ randomized protocol achieves Model~(i) with $\eta = 0$.
+\end{theorem}
+
+\begin{proof}
+Take the $2$-graph pair $(G_0, G_1) := (\tilde G^{(\emptyset)}, \tilde G_{\mathrm{unadj}})$ from Lemma~\ref{lem:chain} (disjoint winning events $E_0, E_1$). Define memoryless channels $K_0, K_1$: whenever $O_{G_0}(q) = O_{G_1}(q)$, both return that common value deterministically; whenever $O_{G_0}(q) \neq O_{G_1}(q)$, $K_0$ puts mass $1-\varepsilon$ on $O_{G_0}(q)$ and $\varepsilon$ on $O_{G_1}(q)$, while $K_1$ puts mass $\varepsilon$ on $O_{G_0}(q)$ and $1-\varepsilon$ on $O_{G_1}(q)$. Since $0 < \varepsilon < 1$, $K_0$ and $K_1$ obey Model~(i) for $G_0, G_1$ and share identical support. If $\Pi$ achieved $\eta = 0$, then $\evalRand(\Pi, \mathrm{memNoise}(K_0), \neg E_0) = 0$, whence by Lemma~\ref{lem:adaptive-bounds}(1) $\evalRand(\Pi, \mathrm{memNoise}(K_1), \neg E_0) = 0$, forcing $\evalRand(\Pi, \mathrm{memNoise}(K_1), E_0) = 1$, contradicting $\evalRand(\Pi, \mathrm{memNoise}(K_1), E_1) = 1$ since $E_0 \cap E_1 = \emptyset$.
+\end{proof}
+
+\subsection{The Zero-Leakage Bipartite-Star Bridge Family and $\Omega(n^2)$ Lower Bound}\label{subsec:bridge}
+Fix $n \ge 4$ and partition $V \setminus \{X, Y\} = A \sqcup B$ with $|A| = \lfloor(n-2)/2\rfloor \ge 1$ and $|B| = \lceil(n-2)/2\rceil \ge 1$, so $M := |A||B| = \lfloor(n-2)^2/4\rfloor = M(n) \ge 1$. Define the base DAG $H_0$ on $V$ and latent variables $\{U_a^X : a \in A\} \sqcup \{U_b^Y : b \in B\} \sqcup \{U_{\mathrm{br}}\}$ with edges:
+\[
+  X \to Y; \qquad a \to Y,\ U_a^X \to X,\ U_a^X \to a \quad (\forall a \in A); \qquad b \to X,\ U_b^Y \to Y,\ U_b^Y \to b \quad (\forall b \in B)
+\]
+(leaving $U_{\mathrm{br}}$ isolated in $H_0$). For each bridge $e = (a_0, b_0) \in A \times B$, define $H_e$ by adding the two edges $U_{\mathrm{br}} \to a_0$ and $U_{\mathrm{br}} \to b_0$.
+
+\begin{lemma}[Bipartite-Star Bridge zero-leakage embedding; \code{bridgeDAG\_zero\_leakage}]\label{lem:bridge}
+For every $n \ge 4$ and every $e = (a_0, b_0) \in A \times B$:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $H_0$ and $H_e$ are acyclic ($\mathrm{topo}$: all $U \mapsto 0$, $A \cup B \mapsto 1$, $X \mapsto 2$, $Y \mapsto 3$) and satisfy $Y \not\leadsto X$, with $F_{XY}(H_0) = F_{XY}(H_e) = \{X, Y\}$.
+  \item $A \cup B \in \calA(X, Y; H_0)$ and $\calA(X, Y; H_e) = \varnothing$.
+  \item For every query $q = ((P, Q), T) \in \calQ_n$:
+  \begin{enumerate}[label=\textup{(\alph*)}]
+    \item if $\{P, Q\} = \{a_0, b_0\}$, then $\calL^\star_{H_0}(q) = \{\emptyset\}$ and $\calL^\star_{H_e}(q) = \emptyset$;
+    \item if $\{P, Q\} \neq \{a_0, b_0\}$, then $\calL^\star_{H_e}(q) = \calL^\star_{H_0}(q)$.
+  \end{enumerate}
+  Moreover, $|\calL^\star_{H_0}(q)| \le 1$ and $|\calL^\star_{H_e}(q)| \le 1$ for all $q \in \calQ_n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Immediate from $\mathrm{topo}$.
+
+(2)~In $\calD_{H_0}(A \cup B)$ ($\bar S = V$), only latent peaks $U_a^X$ (edges $\{X, a\}$) and $U_b^Y$ (edges $\{Y, b\}$) lie outside $V$, forming two disjoint stars centered at $X$ and $Y$; hence $A \cup B \in \calA(X,Y;H_0)$ by Lemma~\ref{lem:district}. In $H_e$, $\AdjustVLT_{H_e} = A \cup B$ and $\calD_{H_e}(A \cup B)$ contains the path $X - a_0 - b_0 - Y$ (via $U_{a_0}^X, U_{\mathrm{br}}, U_{b_0}^Y$), so $\calA(X,Y;H_e) = \varnothing$ by Lemmas~\ref{lem:district} and~\ref{lem:adjust-complete}.
+
+(3)~Since $H_0 \subseteq H_e$, every confounding arc of $H_0$ persists in $H_e$; any \emph{new} confounding arc in $H_e$ must have peak $U_{\mathrm{br}}$ (which has no parents). Observe $\de_{H_e}(U_{\mathrm{br}}) \cap V = \{a_0, b_0, X, Y\}$ via $U_{\mathrm{br}} \to a_0 \to Y$ and $U_{\mathrm{br}} \to b_0 \to X \to Y$. We verify all pairs $\{P, Q\}$ pointwise for every conditioning set $T' \subseteq V \setminus \{P, Q\}$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item $\{P, Q\} = \{a_0, b_0\}$: in $H_0$, $\an_{H_0}(a_0) = \{a_0, U_{a_0}^X\}$ and $\an_{H_0}(b_0) = \{b_0, U_{b_0}^Y\}$ are disjoint ($\calL^\star_{H_0} = \{\emptyset\}$); in $H_e$, $a_0 \leftarrow U_{\mathrm{br}} \to b_0$ has no observed internal vertices ($\calL^\star_{H_e} = \emptyset$).
+  \item $\{P, Q\} \not\subseteq \{a_0, b_0, X, Y\}$: $U_{\mathrm{br}}$ does not reach both $P$ and $Q$, so no new arc exists.
+  \item $\{P, Q\} = \{a_0, X\}$ or $\{b_0, Y\}$: the arc $a_0 \leftarrow U_{a_0}^X \to X$ or $b_0 \leftarrow U_{b_0}^Y \to Y$ already holds in $H_0$ for all $T'$.
+  \item $\{P, Q\} = \{a_0, Y\}$: the only directed path from $U_{\mathrm{br}}$ to $Y$ avoiding $a_0$ is $U_{\mathrm{br}} \to b_0 \to X \to Y$, avoiding $T'$ only if $X \notin T'$, in which case the $H_0$-arc $a_0 \leftarrow U_{a_0}^X \to X \to Y$ is already unblocked in $H_0$.
+  \item $\{P, Q\} = \{b_0, X\}$: every directed path from $U_{\mathrm{br}}$ to $X$ passes through $b_0$, so $U_{\mathrm{br}}$ creates no arc avoiding $b_0$ internally.
+  \item $\{P, Q\} = \{X, Y\}$: the only paths from $U_{\mathrm{br}}$ to $X, Y$ avoiding $\{X, Y\}$ internally are $U_{\mathrm{br}} \to b_0 \to X$ and $U_{\mathrm{br}} \to a_0 \to Y$, avoiding $T'$ only if $a_0 \notin T'$, in which case the $H_0$-arc $X \leftarrow U_{a_0}^X \to a_0 \to Y$ is already unblocked in $H_0$.
+\end{itemize}
+Because $F_{XY}(H_e) = F_{XY}(H_0)$ and the confounding-arc predicate is identical on all $\{P,Q\} \neq \{a_0, b_0\}$, we obtain $\calL^\star_{H_e}(q) = \calL^\star_{H_0}(q)$. Finally, in $H_0$: $(X,Y; T)$ has unique minimal blocker $(A \cup B) \setminus T$; $(X,a)$ and $(Y,b)$ are unblockable ($\emptyset$); $(a,Y; T)$ yields $\{\emptyset\}$ if $X \in T$ else $\emptyset$ (as $X \in F_{XY}$); and all other pairs yield $\{\emptyset\}$. Thus $|\calL^\star| \le 1$ everywhere.
+\end{proof}
+
+\begin{theorem}[Adaptive $\Omega(n^2)$ query-complexity lower bound; \code{model1\_lower\_bound}]\label{thm:b3}
+Fix $n \ge 2$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\varepsilon \in [0, 1/2)$, $\eta \in [0, 1/2)$, and $B \in \N$. If Model~(i) is achievable at $(\varepsilon, \eta, B)$, then
+\[
+  M(n)(1 - 2\eta) \le (1 - 2\varepsilon)\,B,
+  \qquad\text{and if }\varepsilon > 0,\ \eta > 0:\quad
+  M(n)\,\dKL(\eta) \le \dKL(\varepsilon)\,B,
+\]
+where $M(n) = \max\bigl(1, \lfloor(n-2)^2/4\rfloor\bigr)$.
+\end{theorem}
+
+\begin{proof}
+For $n \ge 4$, take the $M(n) = |A||B|$ bridge pairs $\calE_{\mathrm{br}} = A \times B$ with base graph $H_0$ and bridge graphs $\{H_e\}_{e \in \calE_{\mathrm{br}}}$ from Lemma~\ref{lem:bridge}. For $n \in \{2, 3\}$, take the $M(n) = 1$ pair $\calE_{\mathrm{br}} = \{\{X,Y\}\}$ with $H_0 := \tilde G^{(\emptyset)}$ and $H_e := \tilde G_{\mathrm{unadj}}$ (at $n = 2$, $q_0$ is the unique query; at $n = 3$, let $H_0$ have $X \to Y$ with isolated $Z$ and $H_1$ add $U_0 \to X, U_0 \to Y$, so only $\{X,Y\}$-queries differ).
+
+Let $a_{\mathrm{blk}}$ and $a_{\mathrm{unb}}$ denote the distinct valid answers on a bridge pair in $H_0$ versus $H_e$ ($\mathrm{some}\,\emptyset$ vs.\ $\botnone$ in Mode~A; $\{\emptyset\}$ vs.\ $\emptyset$ in Mode~B). Define a single memoryless channel $K_0$ for $H_0$ (independent of $e$): on every query $q = (p, T)$ with $p \in \calE_{\mathrm{br}}$, put mass $1 - \varepsilon$ on $a_{\mathrm{blk}}$ and $\varepsilon$ on $a_{\mathrm{unb}}$; on every $p \notin \calE_{\mathrm{br}}$, return $O_{H_0}(q)$ deterministically. For each $e \in \calE_{\mathrm{br}}$, define $K_e$ identically to $K_0$ for $p \neq e$, and on $p = e$ swap to mass $1 - \varepsilon$ on $a_{\mathrm{unb}}$ and $\varepsilon$ on $a_{\mathrm{blk}}$.
+
+By zero leakage (Lemma~\ref{lem:bridge}(3)), $K_0$ obeys Model~(i) for $H_0$ and each $K_e$ obeys Model~(i) for $H_e$. The predicates $S_e(q) :\iff q.\mathrm{pair} = e$ are pairwise disjoint across $e \in \calE_{\mathrm{br}}$. On $q$ with $q.\mathrm{pair} \neq e$, $K_0(q) = K_e(q)$; on $q.\mathrm{pair} = e$, $\TV(K_0(q), K_e(q)) = 1 - 2\varepsilon$, and when $\varepsilon > 0$, $K_0(q)$ and $K_e(q)$ share identical support with KL divergence $\dKL(\varepsilon)$.
+
+Let $\Pi$ achieve Model~(i) at $(\varepsilon, \eta, B)$, and set $E_0 := \Correct(H_0)$, $p_0 := \evalRand(\Pi, \mathrm{memNoise}(K_0), E_0)$, and $q_e := \evalRand(\Pi, \mathrm{memNoise}(K_e), E_0)$. Then $p_0 \ge 1 - \eta$, while disjointness of $E_0$ and $\Correct(H_e) = \{\bot\}$ gives $q_e \le \eta$.
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \emph{TV bound:} By Lemma~\ref{lem:adaptive-bounds}(2), $1 - 2\eta \le p_0 - q_e \le (1 - 2\varepsilon)\,\expHitsRand(S_e, K_0, \Pi)$ for every $e \in \calE_{\mathrm{br}}$. Summing over $e \in \calE_{\mathrm{br}}$ and applying Lemma~\ref{lem:adaptive-bounds}(3) gives $M(n)(1 - 2\eta) \le (1 - 2\varepsilon)\,B$.
+  \item \emph{KL bound ($\varepsilon, \eta \in (0, 1/2)$):} By same-support preservation (Lemma~\ref{lem:adaptive-bounds}(1)) applied to $E_0$ and $\neg E_0$, $p_0 \ge 1 - \eta > 0$ gives $q_e > 0$ and $q_e \le \eta < 1$ gives $p_0 < 1$. Thus $0 < q_e \le \eta < 1 - \eta \le p_0 < 1$. By Lemma~\ref{lem:logsum}(2) and Lemma~\ref{lem:adaptive-bounds}(1), $\dKL(\eta) \le \kl_0(p_0, q_e) \le \dKL(\varepsilon)\,\expHitsRand(S_e, K_0, \Pi)$. Summing over $e \in \calE_{\mathrm{br}}$ and applying Lemma~\ref{lem:adaptive-bounds}(3) gives $M(n)\,\dKL(\eta) \le \dKL(\varepsilon)\,B$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Formal Refutations of Verbatim Ambiguities and Gaps in Literal Source Statements}\label{sec:refutations}
+
+We now prove the six formal refutations motivating each specification clarification in Section~\ref{subsec:upstream} and exhibiting soundness and completeness failures of literal readings of Definition~7 and Equation~(5) of~\cite{GuoZhao2026}. The Lean statements below certify only the graph-level facts; the resulting behaviour of Algorithm~1 of~\cite{GuoZhao2026} on $G_{\mathrm{med}}$, $G_{\mathrm{desc4}}$, and $G_{\mathrm{drop}}$ is argued in prose and is not formalized.
+
+\begin{proposition}[Prop.~E1: Literal biconditional trivialization at $n = 2$; \code{literal\_\allowbreak biconditional\_\allowbreak trivialization\_\allowbreak n2}]\label{prop:e1}
+For $n = 2$ ($V = \{X, Y\}$) and either $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, the $0$-query constant protocol $\Pi_\emptyset := \mathrm{halt}(\mathrm{some}\,\emptyset)$ satisfies $\evalRand(\Pi_\emptyset, N, \LiteralCorrect(G)) = 1$ for every causal DAG $G$ on $\mathrm{Fin}\,2 \sqcup \mathrm{Fin}\,m$ and every noise kernel $N$, while $\evalRand(\Pi_\emptyset, N, \Correct(\tilde G_{\mathrm{unadj}})) = 0$.
+\end{proposition}
+
+\begin{proof}
+Because $V \setminus \{X, Y\} = \emptyset$, any valid adjustment set $S \in \calA(X, Y; G)$ must equal $\emptyset$. Hence $\calA(X, Y; G) \neq \varnothing \iff \emptyset \in \calA(X, Y; G)$, so the literal biconditional~\eqref{eq:literal-bicond} is tautologically true for $\Pi_\emptyset$ on every $G$, whereas on $\tilde G_{\mathrm{unadj}}$ we have $\calA = \varnothing$ and $\mathrm{some}\,\emptyset \neq \bot$.
+\end{proof}
+
+\begin{proposition}[Prop.~E2: Necessity of $Y \not\leadsto X$; \code{causal\_\allowbreak direction\_\allowbreak necessity\_\allowbreak n3}]\label{prop:e2}
+On $V = \{0, 1, 2\}$ ($X = 0, Y = 1, Z = 2$) with $U = \emptyset$, let $G_{\mathrm{fwd}} := (0 \to 2 \to 1)$ and $G_{\mathrm{rev}} := (1 \to 2 \to 0)$. Then $\calA(0, 1; G_{\mathrm{fwd}}) = \{\emptyset\}$ and $\calA(0, 1; G_{\mathrm{rev}}) = \{\{2\}\}$, yet $\calL^\star_{G_{\mathrm{fwd}}}(q) = \calL^\star_{G_{\mathrm{rev}}}(q) = \{\emptyset\}$ for every $q \in \calQ_3$. Consequently, for either oracle mode and every budget-$B$ randomized protocol $\Pi$, there exist a common valid oracle $O$ and noiseless kernel $N_0$ (obeying Model~(i) at $\varepsilon = 0$ and Model~(ii-det) at $\delta = 0$) such that
+\[
+  \min\bigl(\evalRand(\Pi, N_0, \Correct(G_{\mathrm{fwd}})),\ \evalRand(\Pi, N_0, \Correct(G_{\mathrm{rev}}))\bigr) \le \frac{1}{2},
+\]
+and the same inequality holds with $\LiteralCorrect$ in place of $\Correct$.
+\end{proposition}
+
+\begin{proof}
+In $G_{\mathrm{fwd}}$, $\cn(0,1) = \{2, 1\}$ and $\forb(0,1) = \{2, 1\}$, and $0 \to 2$ is deleted in $R_{\mathrm{pbd}}$, leaving $0$ isolated; thus $\calA = \{\emptyset\}$. In $G_{\mathrm{rev}}$, $\cn(0,1) = \emptyset$, so $R_{\mathrm{pbd}} = G_{\mathrm{rev}}$, and $0 \leftarrow 2 \leftarrow 1$ is blocked iff $2 \in S$; thus $\calA = \{\{2\}\}$. Every vertex in both graphs has out-degree $\le 1$, so no confounding arc exists for any pair and $\calL^\star \equiv \{\emptyset\}$. The common noiseless kernel $N_0$ returning $\{\emptyset\}$ (or $\mathrm{some}\,\emptyset$) is valid for both graphs; because their winning sets ($\{\mathrm{some}\,\emptyset\}$ vs.\ $\{\mathrm{some}\,\{2\}\}$) are disjoint even under $\LiteralCorrect$, Lemma~\ref{lem:pigeonhole} forces the minimum acceptance probability to be $\le 1/2$.
+\end{proof}
+
+\begin{proposition}[Prop.~E3: Unbounded-$|V|$ noiseless impossibility]\label{prop:e3}
+For every $n \ge 4$, $\mathrm{mode} \in \{\mathrm{A}, \mathrm{B}\}$, $\eta \in \R$, and $B \in \N$, if noiseless Model~(i) ($\varepsilon = 0$) is achievable at $(n, \eta, B)$, then
+\[
+  2^{\lfloor(n-2)/2\rfloor}(1 - \eta) \le 2^B
+  \qquad\bigl(\text{\code{mbias\_noiseless\_budget\_bound}}\bigr).
+\]
+Consequently, for every fixed $B \in \N$ and every $\eta < 1$, there exists $n \ge 4$ for which noiseless Model~(i) is unachievable at budget $B$ (\code{unbounded\_\allowbreak V\_\allowbreak noiseless\_\allowbreak impossibility}).
+\end{proposition}
+
+\begin{proof}
+Let $k := \lfloor(n-2)/2\rfloor$ and consider the $2^k$ Parallel M-Bias DAGs $\{G_b : b \in \{0,1\}^k\}$ of Lemma~\ref{lem:mbias} with noiseless kernels $N_b := \mathrm{memNoise}(\delta_{O_{G_b}})$. By induction on $d \in \N$, any deterministic tree $T$ using at most $d$ queries satisfies $\sum_{b \in \{0,1\}^k} \evalProb(T, N_b, \Correct(G_b)) \le 2^d$: at a leaf, disjointness of $\calA(G_b)$ (Lemma~\ref{lem:mbias}(2)) gives sum $\le 1 \le 2^d$; at an internal query $q$, Lemma~\ref{lem:mbias}(3) yields at most two distinct oracle answers $v_0, v_1$ across all $b$, so summing over both subtrees gives $\le 2^{d-1} + 2^{d-1} = 2^d$. Averaging over the randomization weights $\mu(i)$ of any budget-$B$ protocol $\Pi$ gives $2^k(1-\eta) \le \sum_b \evalRand(\Pi, N_b, \Correct(G_b)) \le 2^B$. Choosing $k > \log_2(2^B / (1-\eta))$ and $n = 2k + 2$ yields a contradiction for any $\eta < 1$.
+\end{proof}
+
+Let $\mathrm{IsLiteralDef7Blocker}(G, q, C)$ denote literal Definition~7 of~\cite{GuoZhao2026} for $q = ((A,B), T)$: $C$ is disjoint from $T \cup \{A, B\} \cup \de_G(A) \cup \de_G(B)$ and $\neg(A \leftrightarrow_G B \mid T \cup C)$. Let $\mathrm{IsScoutBuggyBlocker}(G, X, Y, q, C)$ additionally exclude $\de_G(X) \cup \de_G(Y)$.
+
+\begin{proposition}[Prop.~E4a: Completeness refutation of literal Def.~7 on $G_{\mathrm{desc4}}$; \code{guo\_\allowbreak zhao\_\allowbreak def7\_\allowbreak completeness\_\allowbreak refutation\_\allowbreak Gdesc4}]\label{prop:e4a}
+Let $G_{\mathrm{desc4}}$ have $V = \{0, 1, 2, 3\}$ ($X = 0, Y = 1, A = 2, W = 3$), $U = \{U_0, U_1\}$, and edges
+\[
+  X \to Y,\quad A \to Y,\quad A \to W,\quad W \to Y,\quad U_1 \to X,\quad U_1 \to A,\quad U_0 \to A,\quad U_0 \to W.
+\]
+Then $Y \not\leadsto X$, $\calA(X, Y; G_{\mathrm{desc4}}) = \{\{A, W\}\}$, and on the query $q_{AY} := ((Y, A), \{X\})$:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item no subset $C \subseteq V$ satisfies $\mathrm{IsLiteralDef7Blocker}(G_{\mathrm{desc4}}, q_{AY}, C)$ (nor $\mathrm{IsScoutBuggyBlocker}$);
+  \item the repaired $(X,Y)$-admissible oracle uniquely returns $\calL^\star_{G_{\mathrm{desc4}}}(q_{AY}) = \{\{W\}\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Here $\mathrm{topo}(U_0) = \mathrm{topo}(U_1) = 0$, $A \mapsto 1$, $W \mapsto 2$, $X \mapsto 3$, $Y \mapsto 4$, so $Y \not\leadsto X$ and $F_{XY} = \{X, Y\}$. For any $S \in \calA$: $X \leftarrow U_1 \to A \to Y$ forces $A \in S$, and then $X \leftarrow U_1 \to A \leftarrow U_0 \to W \to Y$ (collider $A \in S$) forces $W \in S$, so $S = \{A, W\}$. Conversely, in $\calD(\{A, W\})$ ($\bar S = V$), no latent vertex points to $Y$, so $Y$ is isolated and $\{A, W\} \in \calA$ by Lemma~\ref{lem:district}. On $q_{AY} = ((Y, A), \{X\})$, any blocking set $C$ must include $W$ to block $A \leftarrow U_0 \to W \to Y$; yet $A \to W$ places $W \in \de(A)$, forbidding $W$ under both literal Def.~7 and $\mathrm{IsScoutBuggyBlocker}$. Because $W \notin F_{XY} = \{X, Y\}$ and $\{X, W\}$ blocks all confounding arcs between $A$ and $Y$, the repaired oracle returns $\{\{W\}\}$. (Minimality: $W \in \de(A) \setminus F_{XY}$ requires distinct $A, W \notin \{X, Y\}$, so $|V| = 4$ is sharp.)
+\end{proof}
+
+\begin{proposition}[Prop.~E4b: Soundness refutation of literal Def.~7 on $G_{\mathrm{med}}$; \code{guo\_\allowbreak zhao\_\allowbreak def7\_\allowbreak soundness\_\allowbreak refutation\_\allowbreak Gmed}]\label{prop:e4b}
+Let $G_{\mathrm{med}}$ have $V = \{0, 1, 2, 3\}$ ($X = 0, Y = 1, Z = 2, M = 3$), $U = \{U_1, U_2\}$, and edges
+\[
+  X \to M,\quad M \to Y,\quad Z \to Y,\quad U_1 \to X,\quad U_1 \to Z,\quad U_2 \to Z,\quad U_2 \to M.
+\]
+Then $Y \not\leadsto X$ and $\calA(X, Y; G_{\mathrm{med}}) = \varnothing$, yet on $q_{ZY} := ((Y, Z), \{X\})$ the mediator set $\{M\}$ satisfies $\mathrm{IsLiteralDef7Blocker}(G_{\mathrm{med}}, q_{ZY}, \{M\})$ while failing repaired $(X,Y)$-admissibility.
+\end{proposition}
+
+\begin{proof}
+Here $\mathrm{topo}(U_1) = \mathrm{topo}(U_2) = 0$, $X \mapsto 1$, $Z \mapsto 2$, $M \mapsto 3$, $Y \mapsto 4$, so $M \in \cn(X, Y) \subseteq \forb(X, Y)$ forces $M \notin S$ for any $S \in \calA$. Then $X \leftarrow U_1 \to Z \to Y$ forces $Z \in S$, which opens $X \leftarrow U_1 \to Z \leftarrow U_2 \to M \to Y$ in $R_{\mathrm{pbd}}$ since $M \notin S$; hence $\calA = \varnothing$. On $q_{ZY}$, conditioning on $\{X, M\}$ exhausts $V \setminus \{Y, Z\}$ and blocks all arcs, and $M \notin \de(Z) \cup \de(Y)$ satisfies literal Def.~7 (falsely accepting $\{Z, M\} \notin \calA$), whereas $M \in \de(X) \subseteq F_{XY}$ violates repaired $(X,Y)$-admissibility.
+\end{proof}
+
+\begin{proposition}[Prop.~E4c: Completeness refutation of Eq.~(5) on $G_{\mathrm{drop}}$; \code{guo\_\allowbreak zhao\_\allowbreak eq5\_\allowbreak completeness\_\allowbreak refutation\_\allowbreak Gdrop}]\label{prop:e4c}
+Let $G_{\mathrm{drop}}$ have $V = \{0, 1, 2\}$ ($X = 0, Y = 1, Z_1 = 2$), $U = \{U_1\}$, and edges
+\[
+  X \to Y,\quad Z_1 \to X,\quad Z_1 \to Y,\quad U_1 \to X,\quad U_1 \to Z_1.
+\]
+Then $Y \not\leadsto X$ and $\calA(X, Y; G_{\mathrm{drop}}) = \{\{Z_1\}\}$, whereas dropping versus retaining $X$ in the conditioning set yields
+\[
+  \calL^\star_{G_{\mathrm{drop}}}\bigl((Y, Z_1), \emptyset\bigr) = \emptyset,
+  \qquad
+  \calL^\star_{G_{\mathrm{drop}}}\bigl((Y, Z_1), \{X\}\bigr) = \{\emptyset\}.
+\]
+\end{proposition}
+
+\begin{proof}
+Here $\mathrm{topo}(U_1) = 0$, $Z_1 \mapsto 1$, $X \mapsto 2$, $Y \mapsto 3$, so $F_{XY} = \{X, Y\}$. In $R_{\mathrm{pbd}}$, $X \leftarrow Z_1 \to Y$ forces $Z_1 \in S$, and in $\calD(\{Z_1\})$ ($\bar S = V$) no latent vertex points to $Y$, so $\calA = \{\{Z_1\}\}$. When $X$ is dropped from conditioning on $(Y, Z_1)$, the arc $Z_1 \leftarrow U_1 \to X \to Y$ can only be blocked by $X$, which is forbidden by $X \in F_{XY}$, giving $\calL^\star((Y, Z_1), \emptyset) = \emptyset$. When $X$ is retained in the conditioning set, $V$ is exhausted and no arc remains, giving $\calL^\star((Y, Z_1), \{X\}) = \{\emptyset\}$.
+\end{proof}
+
+\begin{remark}[Oracle determinism under Mode~A]\label{rem:nondet}
+Under Interpretation~A (\code{singleSet}), our formalization models the noiseless target oracle $O : \calQ_n \to \mathrm{Option}(2^V)$ as a deterministic function of $q$ (consistent across repeated calls to the same query). Computational checks (\code{verify\_ce.py} in the companion repository \companionrepo, outside \code{Proof.lean}) verify that if an adversary were instead allowed to switch $P_t^\star$ arbitrarily among distinct elements of $\calL^\star_G(q)$ on repeated calls to the same query, strict majority voting and plurality voting break down strictly below $\varepsilon = 1/2$ (strict majority voting even at $\varepsilon = 0$ on $5$-node chains with $|\calL^\star| = 3$). Under Interpretation~B (\code{familySet}), the target $\calL^\star_G(q)$ is intrinsically unique and requires no determinism convention.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main}, Lean 4 Audit, and Computational Scripts}\label{sec:lean}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Combine the results of Sections~\ref{sec:graphical}--\ref{sec:refutations}:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \emph{Clause~(1):} ($\Rightarrow$) by Theorem~\ref{thm:b1} (contrapositive); ($\Leftarrow$) by Theorem~\ref{thm:b2}.
+  \item \emph{Clause~(2):} ($\Rightarrow$) by Theorem~\ref{thm:b1b}; ($\Leftarrow$) by Theorem~\ref{thm:b2} at $\varepsilon = \eta = 0$.
+  \item \emph{Clause~(3):} Theorem~\ref{thm:b2} and Theorem~\ref{thm:b3}.
+  \item \emph{Clause~(4):} Theorem~\ref{thm:b1}.
+  \item \emph{Clause~(5):} Collapse for $\delta < 1$ is Lemma~\ref{lem:m2-collapse}; achievability for $\delta < 1$ follows from Theorem~\ref{thm:b2} at $\varepsilon = 0$; impossibility for $\delta \ge 1$ and $\eta < 1/2$ follows from Theorem~\ref{thm:a}(1)--(2) since $(2^{n-2}+1)^{-1} \le 1/2$ and $K(n,\delta)^{-1} \le (n-1)^{-1} \le 1/2$ for $n \ge 3$.
+  \item \emph{Clause~(6):} Collapse for $\delta < 1$ is Lemma~\ref{lem:m2-collapse}. For $\delta \ge 1$, any Model~(ii-prob) protocol is also a Model~(ii-det) protocol (setting $\varepsilon = 0$ in the noise kernel), ruled out by Clause~(5); for $\varepsilon \ge 1/2$ (or $\varepsilon \in (0,1)$ at $\eta = 0$), any Model~(ii-prob) protocol is also a Model~(i) protocol (since $\delta \ge 0$), ruled out by Theorems~\ref{thm:b1} and~\ref{thm:b1b}. Sufficiency for $\delta < 1$ follows from Theorem~\ref{thm:b2} via Lemma~\ref{lem:m2-collapse}.
+  \item \emph{Clause~(7):} Theorem~\ref{thm:a}(1)--(4).
+  \item \emph{Clause~(8):} Proposition~\ref{prop:b0}.
+  \item \emph{Clause~(9):} Propositions~\ref{prop:e1}--\ref{prop:e4c}. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Lean 4 Formalization and Kernel Audit}\label{subsec:lean-audit}
+Every definition, lemma, theorem, and refutation in Sections~\ref{sec:intro}--\ref{sec:refutations} (except the prose-only literal-correctness extensions noted in Theorems~\ref{thm:a} and~\ref{thm:b1}, the equivalence of the graphical criterion with the distributional adjustment formula (Remark~\ref{rem:gac-boundary}), the sharpness discussion in Remark~\ref{rem:sharpness}, the parenthetical modelling remarks in Definition~\ref{def:gac} and Section~\ref{subsec:protocols}, the consequences of Propositions~\ref{prop:e4a}--\ref{prop:e4c} for Algorithm~1 of~\cite{GuoZhao2026}, and the computational observation in Remark~\ref{rem:nondet}) has been formalized from scratch and kernel-verified in Lean~4.27.0 (\code{x86\_64-w64-windows-gnu}, commit \hashcode{db93fe1608548721853390a10cd40580fe7d22ae}, Release) in \code{Proof.lean} (9,795 lines, 502,174 bytes, SHA-256 \hashcode{5b57b1a8c87c4b6ca3f37620fbeb5f80bd099e79c5ecd5142a9c41fe809f8f01}) against Mathlib~v4.27.0. To eliminate both \code{MeasureTheory} and \code{Analysis.Complex} dependencies, Section~0 of \code{Proof.lean} constructs the exact real exponential \code{rexp} ($\sum_{k=0}^\infty x^k/k!$) and its inverse \code{rlog} directly from order completeness of $\R$, proving all required algebraic and inequality properties (\code{rexp\_rlog}, \code{rlog\_rexp}, \code{rlog\_mul}, \code{rlog\_le\_sub\_one}, \code{rlog 0 = 0}).
+
+\emph{Availability and scope of the check.} The Lean source \code{Proof.lean} (SHA-256 above) is publicly available, together with the Lake project files pinning the Lean and Mathlib versions and the scripts of Section~\ref{subsec:ancillary}, at \companionrepo.
+The kernel and axiom check summarized in Table~\ref{tab:lean-audit} was produced by the author's local build script and is not reproduced in this document; readers can re-run \code{\#print axioms} on the main declaration. That check reported:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item zero \code{sorry}, \code{admit}, custom \code{axiom}, \code{native\_decide}, \code{unsafe}, \code{partial}, \code{opaque}, \code{implemented\_\allowbreak by}, or \code{set\_\allowbreak option} escape hatches across all 9,795 lines;
+  \item exact \code{\#print axioms} output for \code{SolveAll.\allowbreak RobustConfounder\allowbreak SelectionElicitation}: strictly the three standard Lean/Mathlib axioms \code{[propext, Classical.choice, Quot.sound]}.
+\end{itemize}
+Table~\ref{tab:lean-audit} records the audited master declaration and maps its constituent component theorems in namespace \code{SolveAll.\allowbreak RobustConfounder\allowbreak SelectionElicitation} to this paper. Because the master theorem invokes every listed component theorem in its kernel-checked proof term (directly or through another listed theorem), all invoked declarations depend at most on the same three standard axioms.
+
+\begin{table}[ht!]
+\centering
+\caption{Master declaration checked by the author's \code{\#print axioms} run (row~1) and constituent component theorems invoked in its proof in \code{Proof.lean} (rows~2--17, namespace prefix \hashcode{SolveAll.RobustConfounderSelectionElicitation.} omitted).}\label{tab:lean-audit}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllp{3.3cm}@{}}
+\toprule
+Lean declaration & Lines & Paper reference & Axiom status \\
+\midrule
+\code{SolveAll.RobustConfounderSelectionElicitation} & 9595--9795 & Thm.~\ref{thm:main} (9 clauses) & \code{propext, Classical.choice, Quot.sound} (direct \code{\#print axioms}) \\
+\midrule
+\code{district\_criterion} & 1873--2253 & Lem.~\ref{lem:district} & Invoked by master (standard only) \\
+\code{adjustVLT\_complete} & 2371--2620 & Lem.~\ref{lem:adjust-complete} & Invoked by master (standard only) \\
+\code{closureTree\_correct} & 2931--3115 & Prop.~\ref{prop:closure} & Invoked by master (standard only) \\
+\code{noisy\_tree\_compiler} & 3907--3959 & Lem.~\ref{lem:compiler}(2) & Invoked by master (standard only) \\
+\code{obeysModel2Prob\_iff\_model1\_of\_lt\_one} & 4004--4019 & Lem.~\ref{lem:m2-collapse} & Invoked by master (standard only) \\
+\code{model1\_upper\_bound} & 4036--4098 & Thm.~\ref{thm:b2} & Invoked by master (standard only) \\
+\code{trivial\_zero\_query\_guessing} & 4101--4158 & Prop.~\ref{prop:b0} & Invoked by master (standard only) \\
+\code{model2\_delta\_ge\_one\_familySet} / \code{\_singleSet} & 4917--5126 & Thm.~\ref{thm:a}(1)--(2) & Invoked by master (standard only) \\
+\code{n2\_singleSet\_model2Det\_achievable} / \code{Prob\_iff} & 5163--5575 & Thm.~\ref{thm:a}(3)--(4) & Invoked by master (standard only) \\
+\code{model1\_eps\_ge\_half\_impossibility} (\code{\_ge4}) & 6573--6713 & Thm.~\ref{thm:b1} & Invoked by master (standard only) \\
+\code{model1\_eta\_zero\_impossibility} & 7164--7245 & Thm.~\ref{thm:b1b} & Invoked by master (standard only) \\
+\code{model1\_lower\_bound} & 8606--8649 & Thm.~\ref{thm:b3} & Invoked by master (standard only) \\
+\code{literal\_biconditional\_trivialization\_n2} & 8679--8712 & Prop.~\ref{prop:e1} & Invoked by master (standard only) \\
+\code{causal\_direction\_necessity\_n3} & 8859--8962 & Prop.~\ref{prop:e2} & Invoked by master (standard only) \\
+\code{unbounded\_V\_noiseless\_impossibility} & 9101--9124 & Prop.~\ref{prop:e3} & Invoked by master (standard only) \\
+\code{guo\_zhao\_def7\_*} / \code{guo\_zhao\_eq5\_*} & 9164--9576 & Props.~\ref{prop:e4a}--\ref{prop:e4c} & Invoked by master (standard only) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Computational Scripts}\label{subsec:ancillary}
+Seven Python scripts used during discovery, exhaustive finite-graph exploration, and adversarial counterexample hunting are available for reproducibility in the companion repository \companionrepo: \code{scout.py} (728 lines), \code{explore.py} (1,518 lines), \code{verify\_\allowbreak ce.py} (453 lines), \code{hunt\_\allowbreak ce.py} (1,046 lines), \code{hunt\_\allowbreak ce\_\allowbreak info.py} (662 lines), \code{hunt\_\allowbreak ce\_\allowbreak deep.py} (450 lines), and \code{hunt\_\allowbreak ce\_\allowbreak admg4.py} (212 lines). None of these scripts plays any logical role in the mathematical proofs of Sections~\ref{sec:graphical}--\ref{sec:refutations} or in the Lean~4 kernel verification of \code{Proof.lean}.
+
+\section*{AI use and verification statement}
+The mathematical arguments, the Lean~4 formalization \code{Proof.lean}, the scripts \code{scout.py}, \code{explore.py}, \code{verify\_\allowbreak ce.py}, \code{hunt\_\allowbreak ce.py}, \code{hunt\_\allowbreak ce\_\allowbreak info.py}, \code{hunt\_\allowbreak ce\_\allowbreak deep.py} and \code{hunt\_\allowbreak ce\_\allowbreak admg4.py}, and drafts of this manuscript were produced by Google Gemini~4 Neon (via Google Antigravity agents) working under the author's direction. Anthropic Claude (Claude Opus~5.5) was used for read-only mathematical, statement-fidelity and citation audits and for applying the resulting corrections. AI systems are not authors of this work. The Lean proofs were checked by the Lean kernel as described in Section~\ref{subsec:lean-audit}; Remarks~\ref{rem:gac-boundary}, \ref{rem:sharpness} and~\ref{rem:nondet} and the other prose-only items listed in Section~\ref{subsec:lean-audit} are not machine-checked. The author has read the manuscript and checked the Lean statement of Theorem~\ref{thm:main} against the paper. The author takes full responsibility for the content.
+
+\par\medskip\noindent\href{https://hexagonmath.org/2612.01047v1}{Original version on Hexagon.}\par\medskip
+\begin{thebibliography}{12}
+
+\bibitem{FeigeEtAl1994}
+U.~Feige, P.~Raghavan, D.~Peleg, and E.~Upfal,
+\emph{Computing with noisy information},
+SIAM J.\ Comput.\ \textbf{23} (1994), no.~5, 1001--1018,
+\url{https://doi.org/10.1137/s0097539791195877}.
+
+\bibitem{GuoLundborgZhao2022}
+F.~R.~Guo, A.~R.~Lundborg, and Q.~Zhao,
+\emph{Confounder selection: Objectives and approaches},
+preprint, \url{https://arxiv.org/abs/2208.13871} (2022).
+
+\bibitem{GuoZhao2026}
+F.~R.~Guo and Q.~Zhao,
+\emph{Confounder selection via iterative graph expansion},
+Ann.\ Statist.\ \textbf{54} (2026), no.~1, 516--541,
+\url{https://doi.org/10.1214/25-aos2577}
+(preprint: \url{https://arxiv.org/abs/2309.06053}, v3, 2 September 2025).
+
+\bibitem{HuvanderPas2025}
+Z.~Hu and S.~van der Pas,
+\emph{Selecting valid adjustment sets with uncertain causal graphs},
+preprint, \url{https://arxiv.org/abs/2511.01662} (2025).
+
+\bibitem{PerkovicEtAl2015}
+E.~Perkovi\'c, J.~Textor, M.~Kalisch, and M.~H.~Maathuis,
+\emph{A complete generalized adjustment criterion},
+in Proc.\ 31st Conference on Uncertainty in Artificial Intelligence (UAI 2015), pp.~682--691.
+
+\bibitem{ShpitserVanderWeeleRobins2010}
+I.~Shpitser, T.~J.~VanderWeele, and J.~M.~Robins,
+\emph{On the validity of covariate adjustment for estimating causal effects},
+in Proc.\ 26th Conference on Uncertainty in Artificial Intelligence (UAI 2010), pp.~527--536.
+
+\bibitem{SolveAllConfounder}
+SolveAll Open Problems,
+\emph{Robust confounder selection under imperfect primary-set elicitation},
+\url{https://solveall.org/problem/robust-confounder-selection-under-imperfect-primary-set-elicitation} (login required; accessed 2026; the problem statement is restated in Section~\ref{subsec:upstream}).
+
+\bibitem{VaananenEtAl2026}
+M.~V\"a\"an\"anen, F.~Cui, C.~Cinelli, and S.~Tikka,
+\emph{What should we measure next? Finding identification strategies by refining mechanisms},
+preprint, \url{https://arxiv.org/abs/2610.08092} (2026).
+
+\bibitem{vanderZanderLiskiewiczTextor2019}
+B.~van der Zander, M.~Li\'skiewicz, and J.~Textor,
+\emph{Separators and adjustment sets in causal graphs: Complete criteria and an algorithmic framework},
+Artificial Intelligence \textbf{270} (2019), 1--40,
+\url{https://doi.org/10.1016/j.artint.2018.12.006}.
+
+\bibitem{VosslerEtAl2026}
+P.~Vossler, J.~Ouyang, F.~R.~Guo, A.~Huang, A.~Shojaie, L.~Zier, F.~Xia, and J.~Feng,
+\emph{Expert-guided g-computation with large language models for estimating causal effects on timings: Applications to hospital quality improvement},
+preprint, \url{https://arxiv.org/abs/2608.10339} (2026).
+
+\bibitem{Zhao2025}
+Q.~Zhao,
+\emph{On statistical and causal models associated with acyclic directed mixed graphs},
+preprint, \url{https://arxiv.org/abs/2501.03048} (2025).
+
+\bibitem{ZhuEtAl2023}
+B.~Zhu, Z.~Wang, N.~Ghaddar, J.~Jiao, and L.~Wang,
+\emph{On the optimal bounds for noisy computing},
+preprint, \url{https://arxiv.org/abs/2306.11951} (2023).
+
+\end{thebibliography}
+
+\end{document}
